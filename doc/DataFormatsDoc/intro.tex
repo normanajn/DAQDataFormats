@@ -1,0 +1,162 @@
+\section{Introduction}
+
+The NOVA experiment has a raw data format that is a hierarchical concatenation of different data blocks that arise at each level of the data acquisition chain.  This document serves as the definitive guide to these formats, and is updated with each modification to the data formats. The definitive version of the document is stored as part of the DAQDataFormats package, and can be built with the provided Makefile. This document is available as a convenience from the NOvA document database as NOvA-DocDB-4390 \cite{ref:norman_dataformats_definitions}.  
+
+The hierarchical structure of the data discussed at length the outline of the data formats and simulator library \cite{ref:norman_dataformats_simulators} and in the online and offline models of the data packing/unpacking and flow \cite{ref:norman_dataformats_overview}\cite{ref:norman_dataformats_offline}.
+
+Table~\ref{table:data_blocks} lists the data blocks definitions, their origin and purpose.  Each of the formats listed in the table are described in detail in the corresponding section of this memo.
+
+\subsection{Byte Order}
+For each data format and throughout this document, a Little Endian byte ordering convetion is assumed.  It should be noted however that the NOvA data concentrator modules do use a PowerPC (Freescale 8347) microprocessor, which uses a Big Endian native data format.  As a result, when examining these formats on the DCMs it is necessary to reverse the listed byte order.
+
+\subsection{Hierarchy}
+The general ordering of the data formats is in terms of the atomic data unit at
+each level of processing, with higher level formats including the smaller atoms
+in a packed form with appropriate headers.  In this format the ordering can be
+specified as:
+
+\begin{itemize}
+\item {\bf Run} -- The run is a sequential collections of triggered events which is written out to permanent storage that correspond to a distinct period of time, normally on the order of hours, along with the required detector and trigger information that is sufficient to describe the detector and run time parameters of the DAQ system.  Not all configuration information is embedded in the run file, but instead some segments of this information are written to the master databases, and database keys are embedded in the run to allow for easy correlation between the two.  Format is required by Run Control and the datalogger and file transfer systems for operations \cite{ref:runcontrol_req}\cite{ref:filetrans_req}\cite{ref:datalogger_req}.
+\item {\bf Event} -- the fully qualified event data which includes all of the triggering information, timing information and data blocks corresponding to the trigger window of interest.  For beam spill data this corresponds to a 30$\mu$s window that includes the 10$\mu$s beam spill and two 10$\mu$s buffers on either side.  This format is used by the data logger to organize data for storage to disk/tape. Format is required by the datalogger, event dispatcher, data quality monitoring and offline processing \cite{ref:dispatcher_req}\cite{ref:dqm_req}\cite{ref:datalogger_req}.
+\item {\bf Trigger} -- the trigger information corresponding to the type of trigger, the source of the trigger, the time at which the trigger was issued and the window of interest that the trigger corresponds to.  This format is used by the global trigger system and buffer nodes to initiate data retrieval and storage at the data logger. Format is required by the global trigger, datalogger and event dispatcher \cite{ref:trigger_req}\cite{ref:datalogger_req}\cite{ref:dispatcher_req}
+\item {\bf Data Block} -- the collection of millislices and microslices that is extracted from the buffer node's ring buffer upon receipt of a trigger.  This format becomes the payload of the final event structure that is written to tape/disk. Format is required by the event builder and datalogger \cite{ref:eventbuilder_req} \cite{ref:datalogger_req}.
+\item {\bf MilliBlock} -- the collection of time slices extracted from all the data concentrator modules (DCM) during a 5ms synchronized time period.  This format exists on the buffer nodes, inside of the data ring buffer.  Format is required by the event builders (maybe)
+\item {\bf Millislice} -- a collection of readout windows (microslices) that are packaged together to form a larger data block appropriate for network transmission.  The size of the block corresponds to either an Ethernet protocol ``jumbo frame'' or a 5ms maximum time interval.  This format is primarily used for data transmission between the DCMs and buffer nodes.  Format is required by the event builder and the DCM application software \cite{ref:eventbuilder_req}\cite{ref:dcm_req}.
+\item {\bf Microslice} -- a collection of individual FEB readouts organized into a data block in roughly 5$\mu$s chunks, with appropriate time stamps for synchronization.  This format is used for extraction of data from the DCM's FPGA data buffer. Format is required by the DCMs \cite{ref:dcm_req}.
+\item {\bf Nanoslice} -- the data readout of a FEB pixel which include pulse height and timing information.  This format is used for transmission of data from the front end boards to the DCM's FPGA. Format is required by the DCMs \cite{ref:dcm_req}.
+\end{itemize}
+
+The internal component used in each of these atoms and the granularity of each
+is shown in Table~\ref{table:data_blocks2}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Table Block
+\begin{table}[htb]
+\begin{center}
+\begin{tabular}{|l|c|c|l|}
+\hline
+Name                            & Source         & Size (32bit Words) & Type                 \\
+\hline
+NanoSlice Header                & FEB            & 1    & Channel ID Block     \\
+NanoSlice                       & FEB            & 3    & Formatted Data Block \\
+\hline
+Microslice Header               & DCM (FPGA)     & 1           & Data block Header       \\
+Timing Marker                   & FEB/DCM        & 2           & Time stamp              \\
+Microslice                      & DCM            & Variable    & Formatted Data Block    \\
+\hline
+Millislice Header               & DCM            & -    & Channel ID Block        \\
+Millislice Transport Header     & DCM            & -    & Transmission Header   \\
+Millislice Transport Tail       & DCM            & -    & Transmission Header   \\
+Millislice Error Correction     & DCM            & -    & CRC Block               \\
+Millislice                      & DCM            & -    & Formatted Data Block    \\
+\hline
+MilliBlock Header               & Buffer Node    & -    & Channel ID Block           \\
+MilliBlock Time Marker          & Buffer Node    & -    & Time stamp                 \\
+MilliBlock Search Header        & Buffer Node    & -    & Search/Transmission Header   \\
+MilliBlock Search Tail          & Buffer Node    & -    & Search/Transmission Header   \\
+MilliBlock Error Correction     & Buffer Node    & -    & CRC Block                  \\
+MilliBlock                      & Buffer Node    & -    & Formatted Data Block       \\
+\hline
+Data Block Header               & Buffer Node    & -    & Channel ID Block           \\
+Data Block Time Marker          & Buffer Node    & -    & Time stamp                 \\
+Data Block Tail                 & Buffer Node    & -    & Tail Marker                \\
+Data Block Error Correction     & Buffer Node    & -    & CRC Block                  \\
+Data Block                      & Buffer Node    & -    & Formatted Data Block       \\
+\hline
+Trigger Header                  & Global Trigger & 4    & Source ID Block      \\
+Trigger Time                    & Global Trigger & 3    & Time stamp           \\
+Trigger Start Mark              & Global Trigger & 3    & Time codes           \\
+Trigger Range                   & Global Trigger & 1    & Time range           \\
+Trigger Mask                    & Global Trigger & 4    & Trigger type         \\
+Trigger                         & Global Trigger & 16   & Raw Trigger Block    \\
+\hline
+Event Header                    & Data Logger    & 8           & Data Block Header    \\
+Event Tail                      & Data Logger    & 4           & Data Block Header    \\
+Event Error Correction          & Data Logger    & 1           & CRC Block            \\
+Event                           & Data Logger    & Variable    & Formatted Data Block \\
+\hline
+Run Header                      & Data Logger    & 25           & Data Block Header    \\
+Run Tail                        & Data Logger    & 25           & Data Block Header    \\
+Run Error Correction            & Data Logger    & 4           & MD5 Hash             \\
+
+
+\hline                                               
+\end{tabular}
+\caption[NOvA Data Format Types]{Format types used in the NOvA DAQ readout systems.  The formats listed are hierarchical running from the raw data as produced by the front end boards, up to the fully formatted data block which is written to tape.}
+\label{table:data_blocks}
+\end{center}
+\end{table}
+% End Table Block
+%%%%%%%%%%%%%%%%%%%%%%%% 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Table Block
+\begin{table}[htb]
+\begin{center}
+\begin{tabular}{|l|c|l|}
+\hline
+Name                            & Granularity                     & Purpose         \\ 
+\hline
+NanoSlice Header                & Sampling Clock                  & feb data header \\
+NanoSlice                       & Sampling Clock                  & feb data atom   \\
+\hline
+Microslice Header               & 5$\mu$s (link to Timing Marker) & Data block size              \\
+Timing Marker                   & 5$\mu$s (programmable)          & Timing and sync              \\
+Microslice                      & 5$\mu$s                         & dcm (hardware) data atom     \\
+\hline
+Millislice Header               & 5ms (variable for 8k data block)& Data block ID and size       \\
+Millislice Transport Header     & 5ms maximum                     & DCM to Buffnode transmission \\
+Millislice Transport Tail       & 5ms maximum                     & DCM to Buffnode transmission \\
+Millislice Error Correction     & 5ms maximum                     & Error Detection              \\
+Millislice                      & 5ms maximum                     & dcm (software) data atom     \\
+\hline
+MilliBlock Header               & 5ms                             & Data block ID and size          \\
+MilliBlock Time Marker          & 5ms                             & time interval marker            \\
+MilliBlock Transport Header     & 5ms                             & Buffnode to Logger transmission \\
+MilliBlock Transport Tail       & 5ms                             & Buffnode to Logger transmission \\
+MilliBlock Error Correction     & 5ms                             & Error Detection                 \\
+MilliBlock                      & 5ms                             & ring buffer data atom           \\
+\hline
+Data Block Header               & Variable                        & Data block ID and size     \\
+Data Block Time Marker          & Variable                        & Time stamps for boundaries \\
+Data Block Tail                 & Variable                        & Delineate end of block     \\
+Data Block Error Correction     & Variable                        & Error Detection            \\
+Data Block                      & Variable                        & extracted data atom        \\
+\hline
+Trigger Header                  & Variable                        & Trigger issuer ID and version \\
+Trigger Time                    & Variable                        & trigger decision time \\
+Trigger Stark Mark              & Variable                        & trigger timing marks \\
+Trigger Range                   & Variable                        & trigger duration \\
+Trigger Mask                    & Variable                        & trigger type list \\
+Trigger                         & Variable                        & trigger decision atom \\
+\hline
+Event Header                    & Variable                        & Header and Size  \\ 
+Event Tail                      & Variable                        & End Marker  \\ 
+Event Error Correction          & Variable                        & Error Detection \\
+Event                           & Variable                        & NOvA data stream atom \\ 
+\hline
+Run Header                      & Variable w/ max                 & Data Block Header    \\
+Run Tail                        & Variable w/ max                 & Data Block Header    \\
+Run Error Correction            & Variable w/ max                 & CRC Block            \\
+\hline
+\end{tabular}
+\caption[NOvA Data Format Types]{Format types used in the NOvA DAQ readout systems.  The formats listed are hierarchical running from the raw data as produced by the front end boards, up to the fully formatted data block which is written to tape.}
+\label{table:data_blocks2}
+\end{center}
+\end{table}
+% End Table Block
+%%%%%%%%%%%%%%%%%%%%%%%% 
+
+
+%The following figure shows the layout of where each data format is generated,
+%passed and optionally dies.
+%\newpsobject{showgrid}{psgrid}{subgriddiv=1,griddots=10,gridlabels=6pt}
+%\begin{figure}
+%\begin{pspicture}(0,0)(15,10)
+%\showgrid
+%\psline[linewidth=1pt, linecolor=gray]{<->}(0.5,0)(0,1)(1,1.5)(.5,.5)
+%\end{pspicture}
+%\caption{A Figure}
+%\end{figure}
+

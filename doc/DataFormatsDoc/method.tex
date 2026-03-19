@@ -1,0 +1,55 @@
+\section{Method}
+
+The decay in orbit spectrum is derived through a Monte Carlo method using a pseudo random field of numbers that is thermalized through a Markov Chain in such a way that the initial distribution converges in the mean to the target distribution.  The resulting field of numbers after sufficent thermalization is then representative of the target distribution and exhibits correct within statistical variation even in low population bins of the distribution.  The degree of variation or convergence of the generated distribution can be controlled through the length of the Markov chain used to thermalize the individual points.  This variation can be measured by appropriate binning of the target distribution and computation of a $\chi^2$ between the functional form of the distribution and the binned distribution of thermalized random deviates.  In this manner we can simulate distributions of arbitrary quality simply through increasing or decreasing the iterations of the Markov process.
+
+To generate the full field of random deviates that conform to the target distribution we use the Metropolis algorithm with an ensemble of N Markov chains based off of a uniform field generated on a fixed interval $[a,b]$.   The algorithm is then iterated in such a manner that at each step in the Markov chain a point is allowed migrate to a region of higher or lower probability based on the probability distribution function (PDF) presented by the target distribution function.  The details of the Metropolis method with Markov chains is presented else where \cite{Walecka2000} \cite{monte_carlo_book}.
+
+The ensemble of chains converges quickly (where the convergence time is dependent on the highest frequency stuctures to be accurately modeled) to the target distribution yielding a list of N random numbers whose ensemble PDF corresponds to the target distribution.  This resulting PDF can be used as the base distribution for further seeding of other Monte Carlo models (e.g. as a list of particle momenta for input to a Geant detector model) or used to study collective behaviors of the distribution.  
+
+An example of the Markov thermalization of a sample distribution is shown in figure \ref{fig:signal_convergence} where the target distribution to model is the muon to electron direct conversion peak off of aluminum (Z=13) with an intrinsic 0.1MeV gausian resolution.  The initial distribution is chosen as a flat random field.  The distribution is then thermalized through the Markov process resulting in an increasing accurate fit to the target distribution, moving to a progressively narrower distribution at 4, 16 cycles, and fully converging to the parent distribution after 256 cycles with a fit to the parent distribution giving a $\chi^2$ of 1.008 per degree of freedom, as shown in figure \ref{}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Figure Block
+\begin{figure}
+\begin{center}
+\includegraphics*[width=\textwidth*2/5]{sig_convergence.eps}
+\caption[]{Convergence of a muon direction conversion signal on Z=13 with resolution width of 0.1MeV.  Plots show the initial random distribution as well as the distribution after 4, 16, and 256 Markov thermalization cycles.}
+\label{fig:signal_convergence}
+\end{center}
+\end{figure}
+% End Figure Block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Figure Block
+\begin{figure}
+\begin{center}
+\includegraphics*[width=\textwidth*2/5]{sig_convergence_fit.eps}
+\caption[]{Convergence of muon conversion peak with fit to target distrbution}
+\label{fig:signal_convergence_fit}
+\end{center}
+\end{figure}
+% End Figure Block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+In the case of modeling the muon decay in orbit end point, we start with a given model for the process that we will use as our target distribution function.  We then generate a fixed number of base points on the interval of interest, chosen to be the high side tail near the endpoint of the decay spectrum.  In the case of the majority of the $\delta^5$ high side tail models we confine the intervale to start at 100MeV and extending up past the \mutoe signal region to 108 MeV.  Below 100MeV the approximations are known to diverge from other calculations of the muon decay spectrum.  We then generate a field of random numbers using a standard long cycle pseudo-random number generator.  Because we are required to generate on the order of M*N random numbers where M is the Markov cycles required for convergence, and N is the total size of the field, we must be careful to use only random number generators for which the total period is many times larger than this constraint.  In the case of the implimentation of the Metropolis modeling for Mu2E we used the standard RAN4-sudoDES \cite{numerical_recipes} generator which exhibits a 64bit period $(2^{64})$ on the interval $[0,1]$.This is sufficient for the generation and thermalization of our samples.  The original flat array of random numbers is then thermalized through the Metropolis method, to obtain an accurate representation of the decay spectrum of interest.
+
+For the base line studies, the $\delta^5$ distribution presented by Shankar without correction terms is used \cite{shankar1982} to provide the most basic shape of DIO tail.  Taken without further modification this allows us to study the variation in the DIO endpoint as a function of statistically significant resolution smearing.  In this form the absolute normalization of the distribution is no significant and can be ignored.
+
+The Shankar $\delta^5$ approximation plus a small \mutoe signal represented by a delta function peak at 105 MeV/c  is also modeled to demonstrate the statistical significance the of an appropriate signal through the thermalization process, and the number of cycles required to recover signal detail. And example of the convergence of the process for this system characterized in the plots in figure \ref{fig:conv} and \ref{fig:conv1}, where the initially flat field is thermalized through 1, 10, 20, 100 cycles, and then up to a maximum of 500 cycles without significant improvement in the $\chi^2$ of the distribution.  It should be noted that the rapid convergence of the initial distribution does not negate high frequency features of distributions, rather it operates in junction with the PDF to correctly sample all regions of the interval in accordance with it’s normalized probability.  The fourth histogram in figure \ref{fig:conv1} shows the overlay of the convergence series, and make it obvious how the samples migrate to regions of higher probability without destroying critical structures in the low probability regions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Figure Block
+\begin{figure}
+\begin{center}
+\includegraphics*[width=\textwidth*2/5]{delta5_convergence.eps}
+\caption[]{Convergence the decay in orbit endpoint modeled by the base $\delta^5$ approximation of Shanakar\cite{Shanakar} for 4, 16, and 256 thermalization cycles}
+\label{fig:signal_convergence_fit}
+\end{center}
+\end{figure}
+% End Figure Block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Modeling of the Shankar model endpoint models with additional correction terms, as well as for alternative approximations of \cite{Wanatabe} and for matching to experimental data with interpolation are modeled in the same manner.  The general the method is valid for any PDF that is well defined on the chosen interval.  The PDF need not be continuous, but must be non-negative and bounded from above on the sampling interval for the Markov process to converge.
+
+The Metropolis method differs from the transform method of generating shaped random distributions in that it preserves the Poison statistics of low occupancy bins in the final distribution and allows for control over the degree of convergence in the distribution, but it does so at the cost of $M \times N$ function evaluations where $N$ is the number of points to be generated and $M$ is the number of Markov cycles required for the desired level of convergence.  For distributions where the transform of base distribution is not easilable computed this method also provides a consistent algorthimic prescription that is independent of the model specific details.

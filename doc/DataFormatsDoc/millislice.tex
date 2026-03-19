@@ -1,0 +1,279 @@
+\section{Millislice}
+\label{sect:millislice}
+
+The millislice is a collection of roughly 8-9kBytes of microslices packed into a block sufficient to utilize a jumbo frame transport protocol for transmission of the data between the DCMs and the buffer nodes.  The millislice should be the encapsulating unit that wrappers the raw data from a given DCM and tags it with the dcm identification information, including the diblock and dcm location on the diblock.  
+
+\subsection{Millislice Header}
+The millislice header identifies the period of time that the data block belongs to, the source information, and provides synchronization counters to allow for collation of data in the buffer nodes.  The Millislice also provides a leading byte count for the block to allow for easy extraction of the payload.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,11,12,15,16,21,22,23,24,25,26,31}\\
+  \bitbox{16}{0x7777}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Version} \\
+
+  \bitbox{32}{ Millislice Size} \\
+
+  \bitbox{6}{Partition}
+  \bitbox{10}{Dest Buff ID}
+  \bitbox{16}{DCM Chan} \\
+
+  \bitbox{32}{Millislice SEQ} \\ 
+
+  \wordbox{1}{Start Time Low} \\
+
+  \bitbox{8}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{24}{Start Time High} \\
+
+  \bitbox{6}{Status} 
+  \bitbox{26}{Time Length of MilliSlice} \\
+
+  \bitbox{10}{Frame SEQ}
+  \bitbox{22}{ Num MicroSlices } \\
+
+  \bitbox{1}{\tiny I \\ U}
+  \bitbox{1}{\tiny C \\ R \\ C}
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{ usec. Length of uSlices }
+  \bitbox{16}{ Num MilliSlice Indices } \\
+\end{bytefield}
+\caption[]{Millislice Header Format version 0}
+\end{center}
+\end{figure}
+The constraints that are used in determining the minimum number of bits appropriate for each field:
+\begin{itemize}
+\item Microslice time length allowed to range from 1 $\mu$s - 10 $\mu$s (nominal 5 $\mu$s).
+\item Millislice time length allowed to range from 1 ms - 1 s (nominal 5 ms).
+\end{itemize}
+
+The header fields are:
+
+\begin{itemize}
+
+\item {\bf 0x7777} = MilliSlice header delimiter (16 bits). 
+\item {\bf Version} = Version number of MilliSlice (12 bits).  Required for data format definition.  Allows for MilliSlice versions 0-4095, or the field may be shared with the MicroSlice version. 
+
+\item {\bf MilliSlice Size} = Size of this MilliSlice atom, in words, including this header (and tail and CRC).
+                              (32 bits)  Size range 0 - 4 GWords (17GB). This allows network reading software to read
+      the first two words of the header and know how much more to read (without knowing the size of the header).
+      This should be the same for the Data Block.  Up level software that need to know the size of the ``payload'' (or
+      MilliSlice data Frame)
+      will need to know to subtrace the size of the header,trailer and CRC.
+
+\item {\bf Partition} = Partition number to which DCM belongs.(6 bits). Allows for partition numbers 0-63.
+\item {\bf Dest Buff ID} = Identifier for destination buffer node. (10 bits). 
+                           Allows for buffernode ids 0-1023. 
+\item {\bf DCM Chan} = Identifier of current data concentrator module. (16 bits) (see def below)
+
+\item {\bf Start Time Low} = MilliSlice Start Time Low Word 
+                             (bits 0-31 of time in clock ticks)
+\item {\bf Start Time High} 
+     = MilliSlice Start Time High Word (bits 32-55 of time in clock ticks)
+     Allows 35 years of data taking with time measured relative
+     to start of operation and clock ticks of length 15.625 ns.
+     
+     {\bf Note}: Start Time is defined as the start time of the first MicroSlice
+     within the MilliSlice Frame. If there are no MicroSlices in a MilliSlice, then Start Time corresponds to the End Time of the previous MilliSlice or the beginning of the current millislice time window, whichever is greater.  If there are no MicroSlices in a MilliSlice and the MilliSlice is the very first MilliSlice in the Run, then its Start Time is T0.  
+
+\item {\bf Status } = Status word. (6 bits) 
+\begin{itemize}
+\item             Bit 0 : Complete (Set to 1 on last Frame of MilliSlice)
+\item             Bit 1 : Mode (Operating mode 0 or 1 (see description below))
+\item             Bit 2 : Initialize Connection Request (Set to 1 when initializing EVB connection)
+\item             Bit 3 : Close Connection Request (Set to 1 when closing EVB connection)
+\item             Bit 4 : Corrupt Data (somewhere in the MilliSlice there were corrupt MicroSlices, that were not recorded)
+\item             Bit 5 : Missing data (somewhere in the MilliSlice there were missing MicroSlices)
+\end{itemize}
+{\bf Note}: After establishing a socket connection with an EventBuilder, the DCM will send an empty MilliSlice to the EventBuilder with Status Bit 2 set.   Similarily, before closing the socket connection with the EventBuilder, the DCM will send an empty MilliSlice to the EventBuilder with Status Bit 3 set.  
+\item {\bf Time Length of MilliSlice} 
+               = Time length of MilliSlice (26 bits). Allows for slice of length 1 sec.
+    {\bf Note}: Time Length of the MilliSlice is defined as the time difference between the end time of the last MicroSlice stored in the MilliSlice and the MilliSlice Start Time.  To determine the end time of the last MicroSlice, the length of a MicroSlice (determined at Run Start) will be
+added to the last MicroSlice Start Time.  
+
+\item {\bf MilliSlice SEQ} = MilliSlice Sequence identifier (32 bits).  
+MilliSlice SEQ = (Current MilliSlice Start Time - T0)/(length of millislice).  Allows for MilliSlice SEQ number from 0-4294967295.  With 1 ms MilliSlices, allows for 49 day Run without rollover.
+ 
+\item {\bf Frame SEQ} = Frame Sequence identifier for current MilliSlice.  This allows for 
+splitting of a MilliSlice time slice across payloads for data transfer. (10 bits)  Allows for 
+Frame SEQ 0-1023, or 1 GB max millislice size if payload size is 1 MB.  
+
+\item {\bf Num MicroSlices} = Number of MicroSlices in the current MilliSlice data Frame (22 bits).
+                              Allows for 0-4194303 MicroSlices.  Allows for 1s MilliSlice with
+                              1000000 1$\mu$s MicroSlices.
+
+\item {\bf IU} = Is MilliSlice Index ever used bit. If we use MilliSlice index, the bit is true, otherwise false. 1 bit.
+\item {\bf CRC} = Is CRC calculation used for the MilliSlice. Due to a loss
+  of efficiency in CRC claculation, we may avoid it. If we use CRC, the bit
+  is true, otherwise false. 1 bit. 
+\item {\bf SIM} = Monte Carlo simulation data flag.
+\item {\bf usec. Length of MicroSlices } = The configure time length, in
+  microseconds, of any MicroSlices contained within the MilliSlice. 12 bits.
+  Values 0 through 4095 microseconds. A value of 0 means not initialized.
+\item {\bf Num MilliSlice Indices} = Number of MilliSlice indices. 16 bits.
+
+\end{itemize}
+
+Reserved bits (shaded in gray) will be set to 0.
+
+\subsection{Millislice DCM Chan}
+The DCM channel identification information is simply packed into a half word that 
+
+\label{sect:subframe_marker}
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{16}
+  \bitheader[b]{0,7,8,12,13,15}\\
+  \bitbox{3}{\tiny D \\ E \\ T }
+  \bitbox{5}{DCM ID}
+  \bitbox{8}{Diblock ID}
+\end{bytefield}
+\caption[]{DCM Channel ID Format version 0}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf DET} = Detector ID.  1 = Near Detector, 2 = Far Detector, 3 = Near Det. Surface. (Follows enumeration DetId defined in NovaDAQConventions/DAQConventions.h)
+\item {\bf Diblock ID} = Identifier for the Diblock that the DCM is reading out.  Ranges from 1-30 for 14kTon det.  Range from 1-7 (7 indicating muon catcher) for near detector.
+\item {\bf DCM Pos. ID} = Identifier of DCM position on detector block.  Ranges from 1-12.
+\end{itemize}
+
+\subsection{MilliSlice Index}
+\label{sect:microslice_marker}
+
+The MilliSlice Index serves as an index entry for a MicroSlice in a MilliSlice.
+It provides a time stamp, and an offset index for each indexed MicroSlice.
+
+Indexation algorithm itself is defined totally by BufferNodeEventBuilder and DCMApplication internal convention (conversation between Sue and Ron).
+Currently, it's not used, but that may change.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,21,22,31}\\
+  \wordbox{1}{MicroSlice Time Length}\\
+%  \bitbox{16}{Data Size}
+  \bitbox{10}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{22}{Data Offset}\\
+\end{bytefield}
+\caption[]{MilliSlice Index Format version 1}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf MicroSlice Time Length} = 32bit time stamp for MicroSlice time since the Start of the MilliSlice.
+%\item {\bf Data Size} = Size of MicroSlice data in words.
+\item {\bf Data Offset} = Offset in words the frame from the start of MilliSlice.
+\end{itemize}
+
+Also, at the beginning and end of the MilliSliceIndeces is the MilliSlice Index Header and Tail, respectively.
+This is a one word Data Format defining the version of the MilliSliceIndeces and the number of them.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,14,15,16,31}\\
+  \bitbox{16}{Number of MilliSlice Indexes}
+  \bitbox{1}{\tiny C }
+  \bitbox{3}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Version} \\
+\end{bytefield}
+\caption[]{MilliSlice Index Header and Tail Format version 1}
+\end{center}
+\end{figure}
+
+
+\begin{itemize}
+\item {\bf Number of MilliSlice Indexes} = The number of MilliSlice Indexes (16 bit).
+\item {\bf C} = Is MilliSlice Index Closed? (1 bit)
+\item {\bf Version} = Version of MilliSlice Indeces (12 bit).
+\end{itemize}
+
+
+\subsection{MilliSlice MicroSliceIndex}
+\label{sect:microslice_index}
+
+The MicroSliceIndex is a (variable size) array of MicroSliceMarker indices into the MilliSlice
+array of MicroSlices.  The number and spacing of MicroSliceMarker indices stored in the 
+MicroSliceIndex is dependent on the algorithm in use and will be optimized
+by performance studies.  For example, one possible algorithm is that the MicroSliceMarkers 
+index MicroSlices in the MilliSlice spaced at regular time intervals, e.g. 
+the MicroSliceIndex might contain 10 MicroSliceMarkers in the index and these will be 
+spaced at intervals of (time length of millislice)/(10+1).  
+The purpose of the MicroSliceIndex is to facilitate the search for the data corresponding
+to the trigger in the EVB.  
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,31}\\
+  \wordbox{2}{MicroSliceMarker 0}\\
+  \wordbox{2}{MicroSliceMarker 1}\\
+  \wordbox[]{1}{$\vdots$ \\ [1ex]}\\ 
+  \wordbox{2}{MicroSliceMarker N}\\
+\end{bytefield}
+\caption[]{MicroSliceIndex Format version 1}
+\end{center}
+\end{figure}
+
+\pagebreak
+\subsection{MilliSlice Atom}
+\label{sect:millislice_atom}
+
+The MilliSlice atomic unit for transmission consists of the MilliSlice Header,
+list of MicroSlices, Index, Tail, and CRC.
+
+\setlength{\bitwidth}{0.8\bitwidth}
+\begin{figure}[ht]
+  \begin{multicols}{2}
+    \begin{center}
+      \begin{bytefield}{32}
+	\bitheader[b]{0,31}\\
+	\wordbox{1}{MilliSlice Header}\\
+	\wordbox{3}{MicroSlice 0}\\
+	\wordbox{3}{MicroSlice 1}\\
+	\wordbox[]{1}{$\vdots$ \\ [1ex]}\\ 
+	\wordbox{3}{MicroSlice N}\\
+	\wordbox{2}{MicroSlice Index}\\
+	\wordbox{1}{Millislice Tail}\\
+	\wordbox{1}{Millislice CRC}\\
+      \end{bytefield}
+    \end{center}
+    \columnbreak
+    \begin{center}
+      \begin{bytefield}{32}
+	\bitheader[b]{0,31}\\
+	\wordbox{1}{MilliSlice Header}\\
+	\wordbox{1}{Millislice Tail}\\
+	\wordbox{1}{Millislice CRC}\\
+      \end{bytefield}
+    \end{center}
+  \end{multicols}
+  \caption[]{MilliSlice Format version 0 - with data (left) and without data (right)}
+\end{figure}
+\setlength{\bitwidth}{1.25\bitwidth}
+
+The MilliSlice Tail is a duplication of the MilliSlice Header, except that the MilliSlice 
+delimiter (Marker) is incremented by one to 0x7778.
+
+There are two possible operating Modes in which MilliSlices may be generated:
+\begin{itemize}
+\item {\bf Mode 0}: A MicroSlice is filled to the MilliSlice regardless of whether or not the MicroSlice has data present. 
+\item {\bf Mode 1}: A MicroSlice is filled to the MilliSlice only if it has data present.
+\end{itemize}
+The operating Mode will be configurable at run time.
+
+A MilliSlice for every millislice time slice will be created and routed to the appropriate Event 
+Builder Buffer Node, regardless of whether or not there is data present for that millislice time 
+slice.  In this way, an Event Builder will receive a MilliSlice for a given time slice from
+every DCM, regardless of whether or not all DCM have data present for that time slice.   
+A MilliSlice with no data will contain zero MicroSlices, but will still contain the 
+MilliSliceHeader,Index,Tail, and CRC.
+
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 

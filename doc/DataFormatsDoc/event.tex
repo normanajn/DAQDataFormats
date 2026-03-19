@@ -1,0 +1,187 @@
+\section{Event Formats}
+\label{sect:nova_event}
+
+The ``event'' in NOvA is a time interval of interest that has been readout by the front end board, processed through the data concentrator modules, transmitted to the buffer farm, and extracted by the Datalogger.  The ``event'' format is the parent container in which all other formats are used.  The event contains additional information that allow it to be easily written to storage, and information that allow it to be extracted from the data stream or merged with other streams in a seamless manner.
+
+Each event contains in addition to its data and time information, information about its trigger, and the conditions under which it was taken (version, run number, detector configuration, etc...)  The event has been structured in this manner in order to make it an autonomous unit that can be processed independent of it's parent run file.  {\it We can of course change this model}
+
+\subsection{Event Header}
+\label{sect:event_header}
+
+The event header is a fixed 8 word (32 byte) unit, that contains the basic information to fully reconstruct the data block.  The header has embedded in it the versioning information required to unpack the data objects, as well as the universal identification information that tags the run information and detector configuration information.  It also provides a universal event number (which should match the universal trigger number) and provides the leading byte count for the data block. A set of delimiter fields are included to allow for easy alignment of the data block, and aid in data recovery if the data is corrupted.  The event header is shown in Fig.~\ref{fig:event_header}.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,11,12,15,16,23,24,29,30,31}\\
+  \bitbox{16}{0xE929}
+  \bitbox{16}{0xE929}\\
+  \wordbox{1}{Event Size} \\
+  \bitbox{16}{DataLogger ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version} \\
+  \bitbox{8}{Run Type}
+  \bitbox{24}{Run Number} \\
+  \bitbox{2}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{Subrun}
+  \bitbox{8}{Partition}
+  \bitbox{16}{Config IDX}\\
+  \wordbox{1}{Event Number (bits 0-31)} \\
+  \bitbox{8}{Evt Type}
+  \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{Event Number} \\
+  \bitbox{1}{\tiny C \\ R \\ C}
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\tiny I \\ C}
+  \bitbox{13}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{DataBlock Number}
+\end{bytefield}
+\caption[]{Event Header Format version 0.0}
+\label{fig:event_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0xE929} = Delimiter for Event start and to aid in data alignment
+\item {\bf Event Size} = The total event size in 32bit (4byte) words.
+\item {\bf Datalogger ID} = Data logger identifier.
+\item {\bf Version} = Data format version for use in unpacking the data blocks.
+\item {\bf Run Type} = Identifier for the type of run the event originated in.
+\item {\bf Run Number} = Run number that the event originated in.
+\item {\bf Subrun} = SubRun Number that the event originated in.
+\item {\bf Partition} = Partition identifier that the data logger belonged to at the time the event was written.
+\item {\bf Config IDX} = Detector configuration identifier.  This is an index key that should allow for direct database lookup of the detector configuration.
+\item {\bf Event Number} = Universal event number that was assigned to the event.  The event number is a 40bit field with the lower 32 bits in word 5 of the header and the remaining 8 bits in the first byte of word 6.
+\item {\bf Evt. Type} = Event type.  Reflects the type of event data that is stored in the payload.  Example: Normal, DSO, Untriggered, etc....
+\item {\bf IC} = Is the Event incomplete? If true, not all DataBlocks are filled in it. One can also check that by looking at the number of Buffer Nodes in the Configuration
+Block of the Run and compare it to the number of DataBlocks in the Event.
+\item {\bf CRC} = Is CRC calculation used for the Event. Due to a loss of efficiency in CRC claculation, we may avoid it. If we use CRC, the bit is true, otherwise false. 1 bit.
+\item {\bf SIM} = Monte Carlo simulation data flag.
+\item {\bf DataBlock Number} = Number of DataBlocks in the Event
+
+\end{itemize}
+
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,11,12,15,16,23,24,29,30,31}\\
+  \bitbox{16}{0xE929}
+  \bitbox{16}{0xE929}\\
+  \wordbox{1}{Event Size} \\
+  \bitbox{16}{DataLogger ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version} \\
+  \bitbox{8}{Run Type}
+  \bitbox{24}{Run Number} \\
+  \bitbox{2}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{Subrun}
+  \bitbox{8}{Partition}
+  \bitbox{16}{Config IDX}\\
+  \wordbox{1}{Event Number (bits 0-31)} \\
+  \bitbox{8}{Evt Type}
+  \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{Event Number} \\
+  \bitbox{1}{\tiny C \\ R \\ C}
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\tiny I \\ C}
+  \bitbox{1}{\tiny T \\ R \\ F}
+  \bitbox{1}{\tiny E \\ T \\ F}
+  \bitbox{11}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{DataBlock Number}
+\end{bytefield}
+\caption[]{Event Header Format version 1.0}
+\label{fig:event_header}
+\end{center}
+\end{figure}
+
+In additions to the fields defined in Event Header version 0, there are two fields that are added:
+\begin{itemize}
+\item {\bf TRF} = Is Trigger filled in the event? Usually it is.
+\item {\bf ETF}  = Is Event Tail filled in the event? Usually it is.
+\end{itemize}
+
+
+
+\subsection{Event Tail}
+\label{sect:event_tail}
+
+The event tail marker is designed to terminate an event and provide a marker to aid in extraction of the event data from a file in the event that he event size is missing or corrupt.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,15,16,31}\\
+  \bitbox{16}{0xEEEE}
+  \bitbox{8}{Version}
+  \bitbox{8}{Event Number} \\
+  \wordbox{1}{Event Number (bits 0-31)} \\
+  \wordbox{1}{Event Size} \\
+  \bitbox{16}{0x929E}
+  \bitbox{16}{0x929E}\\
+\end{bytefield}
+\caption[]{Event Tail Format version 0.0}
+\label{fig:event_tail}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0xEEEE} = Delimiter for Event tail block start and to aid in data alignment
+\item {\bf Version} = Version of EventTail Data Format.
+\item {\bf Event Number} = Universal event number that was assigned to the event.  The event number is a 40bit field with the lower 32 bits in word 2 of the header and the remaining 8 bits in the first byte of word 1.  Note that this arrangement is the reverse of that used in the matching header block.
+\item {\bf Event Size} = The event size in 32bit (4byte) words excluding the header.  The first word of the event's header should be found at: (TAIL\_ADDR+4)-(EVENT\_SIZE+8).
+\item {\bf 0x929E} = Delimiter for Event block end and to aid in data alignment.
+\end{itemize}
+
+\subsection{Event Error Correction}
+\label{sect:event_ecc}
+Each event has a checksum computed on it prior to being written to storage.  This check sum is computed using a CRC-32C algorithm and the Castagnoli polynominal 0x8F6E37A0.  The CRC-32 polynomial is used in the definition of the iSCSI protocol and has a Hamming Distance of 4, allowing for the detection of up to 3 independent bit errors in a data payload of up to 16kB, and double bit error detection at all data payload sizes.  This choice of polynomial gives robust protection against the types of bit error rates that will be present in the NOvA data stream, at the granularity of the ``event level''.
+
+The checksum for the event is computed for the event structure, starting at the event header and terminating with the event tail block.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32} 
+  \bitheader[b]{0,31}\\
+  \wordbox{1}{CRC Check Word} \\
+\end{bytefield}
+\caption[]{Event EEC Format version 1.0}
+\label{fig:event_eec}
+\end{center}
+\end{figure}
+ 
+\subsection{Event Atom}
+\label{sect:event_atom}
+The structure of an event atomic unit is shown in Fig.~\ref{fig:event_atom}.  The format is a simple concatenation of the event header block, trigger block, microslices from the relevant buffer nodes, followed by the event tail block and a CRC check word.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32} 
+  \bitheader[b]{0,31}\\
+  \wordbox{4}{Event Header (8 words)} \\
+  \wordbox{8}{Trigger Block (16 words)}\\
+  \wordbox[tlr]{1}{Data Block Buffer Node 0 (variable length)}\\
+  \skippedwords \\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \wordbox[rlt]{1}{Data Block Buffer Node N (variable length)}\\
+  \skippedwords \\
+  \wordbox{2}{Event Tail (4 words)}\\
+  \wordbox{1}{CRC Check Word} \\
+\end{bytefield}
+\caption[]{Event Format version 1.0}
+\label{fig:event_atom}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf Event Header} = NOvA Event header described in section~\ref{sect:event_header}.
+\item {\bf Trigger Block} = NOvA trigger block described in section~\ref{sect:trigger}.
+\item {\bf Microblocks} = Milliblock from each of the relevant buffer nodes in the event.  Blocks are ordered by buffer node number from low to high (0 to N).
+\item {\bf Event Tail} = NOvA Event tail block described in section~\ref{sect:event_tail}.
+\item {\bf Event Tail} = CRC checksum based on the event block as described in section~\ref{sect:event_ecc}.
+\end{itemize}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 

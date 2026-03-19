@@ -1,0 +1,58 @@
+/* 
+ * File:   TriggerRangeConstructor.h
+ * Author: denis
+ *
+ * Created on September 20, 2012, 2:18 PM
+ */
+
+#ifndef TRIGGERRANGECONSTRUCTOR_H
+#define	TRIGGERRANGECONSTRUCTOR_H
+//#include "DAQDataFormats/../unittest/RawDAQDataConstructor.h"
+#include "RawDAQDataConstructor.h"
+#include "DAQDataFormats/RawTriggerRange.h"
+
+/// It is requred to
+///   1. include DAQDataFormats/DataFormatFirst.inc
+///   2. define CURRENT_CLASS
+///   3.    define CURRENT_CLASS_VERSION for version of the class
+///      OR define LAST_CLASS_VERSION    for the main structure of the class
+///   4. (optional) define CURRENT_FIELDS_SUB_NAMESPACE
+///   5. include DAQDataFormats/DataFormatLast.inc
+/// before the declaration of the DataFormat version class in the header.
+#include "DAQDataFormats/DataFormatFirst.inc"
+#define  CURRENT_CLASS                RawTriggerRange
+#define  LAST_CLASS_VERSION           0
+#define  CURRENT_FIELDS_SUB_NAMESPACE triggerrange
+#include "DAQDataFormats/DataFormatLast.inc"
+
+namespace daqdataformats {
+
+            enum TriggerRangeTestValues{
+                    TEST_VALUE_TriggerLength  = 1256,
+            };// end of TriggerRangeMASKS
+
+
+
+class TriggerRangeConstructor: public daqdataformats::RawDAQDataConstructor {
+public:
+    TriggerRangeConstructor();
+    ~TriggerRangeConstructor();
+    DEFINE_TESTVALUE     (TriggerLength);
+    daqdataformats::RawDAQData* getFilledDataFormat(const daqdataformats::version_t)   const;
+    daqdataformats::RawDAQData* getEmptyDataFormat (const daqdataformats::version_t)   const;
+    bool                        fillDataFormat     (daqdataformats::RawDAQData*)       const;
+
+    version_t getVersion(const daqdataformats::RawDAQData* inver) const {
+        const RawTriggerRange* nano_ver = (const RawTriggerRange*)inver;
+        return nano_ver->getVersion();
+    }
+    
+private:
+
+};
+
+}// end of namespaces
+
+
+#endif	/* TRIGGERRANGECONSTRUCTOR_H */
+

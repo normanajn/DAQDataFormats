@@ -1,0 +1,46 @@
+*************************************
+   NOvA DAQ Data Formats Document
+             Readme
+*************************************
+
+This document outlines the complete raw data
+format for the NOvA experiment, as designed 
+and implimented.
+
+The document is provided as a set of LaTeX 
+source files that are combined in the master
+document (nova-dataformatsdoc.tex).
+
+The working copy of this document can be found 
+in the the NOvA CVS repository as part of the 
+DAQDataFormats package and librarys.
+
+------
+
+To build the document:
+
+On most systems the supplied Makefile can be used
+to build the document in different formats.  Supported
+targets of the make system for this document are:
+
+make       (build the standard latex chain to a final dvi, includes multi
+            pass builds for index and table of contents creation, and bibtex
+            pass for bibilography generation if required)
+
+make ps    (builds a postscript output file appropriate for printing)
+
+make finalps (builds a postscript output file with embedded fonts etc...)
+
+make pdf   (builds a portable document format "PDF" file using pdflatex.
+            NOTE: Many packages are incompatable with pdflatex, as is direct
+                  inclusion of postscript graphics.  If this target fails
+                  use the "finalps" build chain instead to generate your PDF
+                  from a complete postscript build.
+
+make finalpdf (builds a PDF file from a properly build postscript version of the               source)
+
+make clean  (cleans up the source directory removing auxilary build files)
+make proper (cleans up the source directory also removing final build targets) 
+
+*******************************************************
+A.Norman (anorman@fnal.gov 15DEC2009)

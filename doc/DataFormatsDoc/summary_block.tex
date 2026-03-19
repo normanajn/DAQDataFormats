@@ -1,0 +1,143 @@
+\section{Summary Data}
+\label{sect:summary_data}
+
+The ``summary event'' in NOvA is a collection of scalar data
+representing the state of the data acquisition during a short period of
+the readout.  The primary information that is included in the summary
+event is a record of the number of microblocks (5 ms data windows) that
+are dropped or ignored in the interface between the buffernode event
+builder (BNEVB) and the data driven trigger (DDT) filter processes.  This
+number is used to calculate the DDT live time.
+
+The summary event uses the idea of a parent container which then
+contains other sub formats.  The summary event data is written through
+the standard data logger path and can be embedded in the primary data
+stream as well as written out to a separate dedicated stream.
+
+Each summary event contains in addition to its data and time
+information, information about its trigger (which in this case is
+forced to be of type ``summary'' or a derivative of the summary
+family), and the conditions under which it was taken (version, run
+number, detector configuration, etc.).
+
+A summary event is an instance of a normal event, where the
+millislice data that would normally make up the data block has been
+replaced with the DroppedMicroblockSummary. The actual implementation uses 
+the same classes for the event, data block and data block header, as the 
+only difference between them is the marker word in the Summary Block Header.
+
+\subsection{Summary Block}
+\label{sect:summary_block}
+
+The Summary Block corresponds to summary data retrieved from an individual buffernode along
+with the identifying information for the buffer node that produced it.
+The summary blocks are concatenated by the DataLogger into a Summary Event.
+
+\subsection{Summary Block Header}
+\label{sect:summary_block_header}
+The Summary Block Header contains the basic information to reconstruct where and how
+the Summary Block was generated.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,11,12,15,16,30,31}\\
+  \bitbox{16}{0xFABC} 
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Version} \\
+  \wordbox{1}{Summary Block Size}\\
+  \bitbox{16}{Num. Summary Blocks}
+  \bitbox{16}{Buffer Node ID}\\
+  \wordbox{1}{Trigger Number Low}\\
+  \bitbox{1}{\tiny I \\ C}
+  \bitbox{1}{\tiny C \\ C}
+  \bitbox{1}{\tiny C \\ R \\ C}
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\tiny M \\ D}
+  \bitbox{19}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{\small Trig Num High}\\
+  
+\end{bytefield}
+\caption[]{Summary Block Header format version 0.0}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0xFABC} = Summary Block Header delimiter. {\bf{0xFABC}}
+\item {\bf Version} = Version number of the Summary Block.
+\item {\bf Summary Block Size} = Summary Block size in words (includes header, tail, CRC). 
+\item {\bf Num. Summary Blocks} = Number of distinct Summary Data blocks (Currently max. 1, the DroppedMicroblockSummary).
+\item {\bf Trigger Number Low} = Bits 0-31 (least significant) of the trigger number that caused this block to be extracted. The trigger number should be equivalent to the one in the Trigger Header.
+\item {\bf Trigger Number High} (8 bits) = Bits 32-39 (most significant) of the trigger number that caused this block to be extracted. The trigger number should be equivalent to the one in the Trigger Header.  40 bits allows for trigger numbers up to 1E12.
+\item {\bf Buffer Node ID} (16 bits) = Identifier of the buffer node from which this block originated.
+\item {\bf IC} (1 bit) = Initialization Connection.  This bit is used when establishing connection between the Event Builder and the Data Logger.
+\item {\bf CC} (1 bit) = Close Connection.  This bit is used when closing connection between the Event Builder and the Data Logger.
+\item {\bf CRC} (1 bit) = Is CRC calculation used for the DataBlock. Due to a loss of efficiency in CRC calculation, we may avoid it. If we use CRC, the bit is true, otherwise false. 
+\item {\bf SIM} (1 bit) = Monte Carlo simulation data flag.
+\item {\bf MD} (1 bit) = Is data missing? When the bit is high, this means the buffernode was unable to fill in at least one part of the summary data block.
+
+\end{itemize}
+
+\subsection{DroppedMicroblockSummary}
+\label{sect:dropped_microblock_summary}
+
+The Dropped Microblock Summary contains the information about the number of microblocks 
+(millislice data windows nominally of length 5 ms) that are dropped or ignored in the
+interface between the buffernode event builder (BNEVB) and the data driven trigger (DDT)
+filter processes.  This number can be used to calculate the DDT live time by the offline
+software.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,19,20,23,24,31}\\
+  \wordbox{1}{Dropped Microblock Time Stamp Low}\\
+  \bitbox{8}{Version}
+  \bitbox{24}{Dropped Microblock Time Stamp High}\\
+  \bitbox{12}{Time Window.Sec }
+  \bitbox{20}{Time Window.Microsec } \\
+  \bitbox{12}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{20}{Num Dropped Microblocks}\\
+\end{bytefield}
+\caption[]{Dropped Microblock Summary Format version 0.0}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf Dropped Microblock Time Stamp Low} Bits 0-31 (least significant) of the 56 bit/64 MHz time stamp associated with the start of this time window.
+\item {\bf Dropped Microblock Time Stamp High} Bits 32-55 (most significant) of the 56 bit/64 MHz time stamp associated with the start of this time window.
+\item {\bf Version} Dropped Microblock Summary version number.
+\item {\bf Time Window.Sec} (12 bits).  Seconds portion of time window over which dropped microblocks have been counted.  12 bits allows for 4095 seconds.
+\item {\bf Time Window.Microsec} (20 bits).  Microsecond portion of time window over which dropped microblocks have been counted.  20 bits allows for 1048575 microseconds. 
+\item {\bf Num Dropped Microblocks} (20 bits). Number of dropped microblocks in the window defined by ``Dropped Microblock Time Stamp'' to ``Dropped Microblock Time Stamp + Time Window''.
+  20 bits allows for 1048575 dropped microblocks.  Assuming 5 ms microblocks, this is 5242 seconds
+  of data.
+\end{itemize}
+
+
+\subsection{Summary Block Atom}
+\label{sect:summary_block_atom}
+
+The Summary Block that is transmitted to the DataLogger has the format of the Summary Block Header followed by the summary data (Dropped Microblock Summary) followed by a CRC.  
+The CRC allows a check of data integrity since the  Summary Data Block is transmitted from the BufferNodes to the DataLogger,
+
+\setlength{\bitwidth}{0.8\bitwidth}
+\begin{figure}[ht]
+	\begin{center}
+		\begin{bytefield}{32}
+		  \bitheader[b]{0,31}\\
+		  \wordbox{4}{Summary Block Header}\\
+		  \wordbox{4}{Dropped Microblock Summary}\\
+		  \wordbox{1}{Summary Block CRC}\\
+		\end{bytefield}
+	\end{center}
+ \caption[]{Summary Block Format version 0.0}
+\end{figure}
+\setlength{\bitwidth}{1.25\bitwidth}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 
+
+% LocalWords:  datablock

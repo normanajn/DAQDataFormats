@@ -1,0 +1,194 @@
+\section{Beam Data Formats}
+\label{sect:beamdata}
+
+The beam data forms are used to define, encapulate and embed into the
+data stream all of the information that is required to determine the
+operational properties of the NuMI and Booster beams.  The beam data
+information is retrieved upon receipt of a global trigger that
+corresponds to a ``beam'' event by the beam data server.  This server
+obtains its information from the Intensity Frontier beam data system
+(IFBeamData) which is maintained by FNAL computing division.
+
+The NOvA beam data server is responsible for translating that
+retrieved data into the formats specified below, and sending the data
+blocks to the datalogger system for inclusion in the event.
+
+\subsection{Beam Data Header}
+\label{sect:trig_header}
+
+The beam data header contains the basic information relating to how
+the beam data block was generated along with it's size and additional
+information required to correctly parse the information.
+
+The beam data header includes delimiter information to aid in block
+alignment and identification.  The header includes fields for the data
+version, fully qualified source, and the an universal trigger number
+which prompted its generation.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,11,12,15,16,23,24,26,27,30,31}\\
+  \bitbox{16}{0xBDBD}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+ \bitbox{12}{version} \\
+  \bitbox{12}{Devices}
+  \bitbox{20}{Size}\\
+  \bitbox{16}{Beam Trigger ID}
+  \bitbox{8}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{Spill Type}\\
+  \bitbox{8}{Source Sub-ID}
+  \bitbox{8}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{Source ID} \\
+  \wordbox{1}{Time stamp (bits 0-31)} \\
+  \bitbox{8}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{24}{Time stamp (Hi)}\\
+  \wordbox{1}{Trig. Number (bits 0-31)} \\
+  \bitbox{24}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{Trig. Number}\\
+  \wordbox{1}{Master Trig. Number (bits 0-31)} \\
+  \bitbox{24}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{8}{M. Trig. Num.}\\
+%  \bitbox{32}{\color{lightgray}\rule{\width}{\height}}\\
+%  \bitbox{32}{\color{lightgray}\rule{\width}{\height}}\\
+\end{bytefield}
+\caption[]{Beam Data Header Format version 1.0}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0xBDBD} = Trigger header delimiter 
+\item {\bf version} = version number of trigger processor
+\item {\bf Devices} = Number of beam devices in readout.  Devices
+  which produce vector outputs are still treated as a single item for
+  this count.   
+\item {\bf Size} = Size of the beam data block in words. This field is
+  20 bits wide, giving a maximum size of the beam data block of
+  1048575 words (4194304 bytes).
+\item {\bf Beam Trigger ID} = Identifier for the trigger type the
+  caused this beam trigger block to be generated.
+\item {\bf Spill Type} = The type of spill (NuMI, Booster, etc...)
+  which caused this beam trigger block to be generated. 
+\item {\bf Source ID} = Identifier of source system (i.e. beamdata server) (16bit)
+\item {\bf Source Sub-ID} = Identifier of subsystem or channel on
+  source device (i.e. beam data server 01, 02, 03....) (8bit)
+\item {\bf Trig. Number} = Universal trigger number (unsigned 40bits).  Lower 32 bits are stored in word 3, upper 8 bits are stored in lower byte of word 4.
+\item {\bf Master Trig. Number} = Universal master trigger number (unsigned 40bits).  Lower 32 bits are stored in word 3, upper 8 bits are stored in lower byte of word 4. 
+
+\end{itemize}
+
+\subsection{Beam Data Entry}
+\label{sect:trig_time}
+
+A beam data entry contains information on the device that was readout,
+the time at which it was read and the data that it produced.  Devices
+which produce vector output have a leading byte count and field for
+the number of entries they contain.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,15,16,23,24,31}\\
+  \bitbox{16}{0xBDEE}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version}\\
+  \bitbox{12}{entries}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{size}\\
+  \bitbox{8}{data units}
+  \bitbox{8}{width}
+  \bitbox{16}{beam device} \\
+  \wordbox{1}{Data readout Time Stamp} \\
+  \wordbox{1}{data value} \\
+  \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{0xEEDB} \\
+\end{bytefield}
+\caption[]{Beam data entry Format version 1.0 (single value)}
+\end{center}
+\end{figure}
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,15,16,23,24,31}\\
+  \bitbox{16}{0xBDEE}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version}\\
+  \bitbox{12}{entries}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{size}\\
+  \bitbox{8}{data units}
+  \bitbox{8}{width}
+  \bitbox{16}{beam device} \\
+  \wordbox{1}{Data readout Time Stamp} \\
+  \bitbox{32}{data value 1} \\
+  \bitbox{32}{data value 2} \\
+  \bitbox{32}{data value 3} \\
+ \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \bitbox{32}{data value N-1}\\
+  \bitbox{32}{data value N} \\
+ \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{0xEEDB} \\
+\end{bytefield}
+\caption[]{Beam data entry Format version 1.0 (vectored values, 17-32bits per sample)}
+\end{center}
+\end{figure}
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,15,16,23,24,31}\\
+  \bitbox{16}{0xBDEE}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version}\\
+  \bitbox{12}{entries}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{size}\\
+  \bitbox{8}{data units}
+  \bitbox{8}{width}
+  \bitbox{16}{beam device} \\
+  \wordbox{1}{Data readout Time Stamp} \\
+  \bitbox{16}{data value 1}
+  \bitbox{16}{data value 2} \\
+  \bitbox{16}{data value 3}
+  \bitbox{16}{data value 4} \\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \bitbox{16}{data value N-1}
+  \bitbox{16}{data value N} \\
+ \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{0xEEDB} \\
+\end{bytefield}
+\caption[]{Beam data entry Format version 1.0 (vectored values, less
+  than 17bits per sample)}
+\end{center}
+\end{figure}
+
+
+\begin{itemize}
+\item {\bf 0xBDEE } = Delimiter for start of beam data entry.
+\item {\bf 0xEEDB } = Delimiter for end of beam data entry.
+\item {\bf version}  = version of the beam data entry format.
+\item {\bf entries}   = Number of data values in the beam data entry.
+\item {\bf size}        = Size of the beam data entry in 32bit words.
+\item {\bf data units} = Identifier for the engineering units of the
+  readout value. (8bits)
+\item {\bf width}   = Width of the data value in bits (8bits).  Values
+  greater than 32 represent that the data value is stored in a
+  floating point format.
+\item {\bf beam device} = Identifier for the device that was readout.
+\item{\bf Data readout Time Stamp} = The time stamp of the readout as
+  recorded by ACNET that corresponds to this spill event.
+\item{\bf data value} = The value/values that were reported by the
+  device in units corresponding to the ``data units'' indentifier.
+  For devices reporting only one value, this value is zero padded to a
+  width of 32bits.  For devices reporting vectored data the data
+  values are alligned and packed on 16 bit boundaries.  Data values
+  with widths less than 16 bits, the values are zero padded to a full
+  16 bits and packed two per word.  For values with widths from 17-31 bits, the values are
+  zero padded out to a full 32bits and packed one per word.
+\end{itemize}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 

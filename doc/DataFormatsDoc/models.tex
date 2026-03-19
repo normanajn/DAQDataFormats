@@ -1,0 +1,125 @@
+\section{Models}
+
+The Metropolis Monte Carlo currently supports a host of different signal models based on the available literature.  All of the models start with a $\delta^5$ DIO spectrum for the high energy tail, but include different correction terms or approximations which affect slope and actual endpoint shape.  The full list of currently implemented modules see the actual program build.  Each module is required to have its own parameter list and most of the modules are currently configured with static parameters based on a Z=13 nucleus or in some cases a Z=22 when the data for Aluminum was not available.
+
+The Mu2E direct conversion signal is a mono-energetic electron at an energy of approximately 105MeV.  Modeling this signal would require that a unit delta function be placed at the signal energy.  This type of infinitely high frequency signal cannot be reproduced accurately using the metropolis method  unless the initial random deviates are further constrained to lay on a discrete subspace which includes explicitly includes the delta signal, and lowers the available frequency space.   To avoid this complication we model the direct conversion signal as a normalized Gaussian of fixed, but narrow width $\epsilon$ in the limit as $\epsilon \rightarrow 0$ this then converges correctly to the signal we wish to model.  This signal normalized to a DIO spectrum at a level of $10^{-5}$ is shown in figure \ref{fig:dio} where an intrinsic signal width of 1MeV has been used for demonstration purposes.  The modeling width of the signal can be controlled by input parameters, but for low statistics analysis (i.e. less than 10k event samples) should not be much less than 100keV.  For larger samples widths as low as 10keV can be used to produced sharp signal characteristics. 
+
+For the more accurate modeling of the direct conversion signal we calculate the conversion energy in terms of the ground state binding energy of the nuclear target of choice, where the binding energy is taken either from the data in the nulcear data tables for targets under Z=22\cite{Watanebe}, or are computed using the approximation of a point nucleous for the 1S muonic atom as:
+
+\begin{equation}
+\label{eqn:mu1s_binding_energy}
+BE_{1S} = 13.6 \frac{m_\mu}{m_e} * Z^2
+\end{equation}
+
+The approximation is good for low Z nucleii up to about Z=25 at which point corrections need to be added for the nuclear radius and screening effects.
+
+The true singal energy is then:
+
+\begin{equation}
+\label{eqn:mu2e_signal_energy}
+E_e = E_{\mu} - E_{\mu}^2/(2M_{A}) \approx E_{\mu}
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Figure Block
+\begin{figure}
+\begin{center}
+\includegraphics*[width=\textwidth*2/5]{muendpoint.eps}
+\caption[Muon conversion electron endpoint]{Endpoint energy of muon direct conversion as a function of target Z for the 1S point nucleous approximation}
+\label{fig:fiducial_volume_cuts}
+\end{center}
+\end{figure}
+% End Figure Block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+Where $E_{\mu}$ is the available muon energy, taken as the muon mass minus the ground state binding energy.
+
+
+
+\subsection{$\delta^5$ Endpoint ($>100MeV$)}
+For the base line studies, the $\delta^5$ distribution presented by Shankar without correction terms is used \cite{shankar1982} to provide the most basic shape of DIO tail.  Taken without further modification this allows us to study the variation in the DIO endpoint as a function of statistically significant resolution smearing.  In this form the absolute normalization of the distribution is no significant and can be ignored.
+
+The Shankar $\delta^5$ approximation plus a small \mutoe signal represented by a delta function peak at 105 MeV/c  is also modeled to demonstrate the statistical significance the of an appropriate signal through the thermalization process, and the number of cycles required to recover signal detail. And example of the convergence of the process for this system characterized in the plots in figure \ref{fig:conv} and \ref{fig:conv1}, where the initially flat field is thermalized through 1, 10, 20, 100 cycles, and then up to a maximum of 500 cycles without significant improvement in the $\chi^2$ of the distribution.  It should be noted that the rapid convergence of the initial distribution does not negate high frequency features of distributions, rather it operates in junction with the PDF to correctly sample all regions of the interval in accordance with it’s normalized probability.  The fourth histogram in figure \ref{fig:conv1} shows the overlay of the convergence series, and make it obvious how the samples migrate to regions of higher probability without destroying critical structures in the low probability regions.
+
+Similar studies can be performed for the Shankar model with additional correction terms, as well as for alternative approximations of the end points.  In general the method is valid for any PDF that is well defined on the chosen interval.  The PDF need not be continuous, but must be non-negative and bounded from above on the sampling interval for the Markov process to converge.
+
+\subsection{Decay in orbit full form tail ($E_e < 90 Mev$)}
+
+For the decay in orbit with decay electron energies below 90MeV, we use the calculations of Watanebe \cite{Watanebe1990} which are based on the evaluation of the full wavefunctions of the parent muon in a given nuclear field.  The decay electron energy spectra are evaluated by Watanebe on a 1MeV bin grid up to 70MeV and then on a 5MeV grid for the high energy tail up to 100MeV.  Above 90MeV the slope of the tail changes rapidly, and as such we use different methods for dealing with this region.
+
+In the sub 90MeV region the data tables are used to make a local fit to the spectrum.  In the most basic fit, we do a linear interpolation between data table points.  In this basic interpolation we compute the value of the probablity of the electron energy $E_e$ as:
+\begin{equation}
+\label{eqn:linear_interpolation}
+P(E_e) = \frac{P(x_{i+i})-P(x_{i})}{x_{i+1} - x_{i}}(E_e - x_i) + P(x_i)
+\end{equation}
+
+The tables are nucleous dependent and have currently only been fully implimented for the aluminium (Z=13) target.  
+
+
+\section{Resolution Smearing}
+
+The smearing of the data points is done using a series of configurable modules which can each be called independently to generate an array of values corresponding in a 1 to 1 manner to the resulting delta by which each data point is shifted under the smear.  In the base configuration a straight Gaussian smear, a Gaussian smear on a flat background, and a Double Gaussian (central width plus wide tails) are provided.  Each of the distributions is generated in a statistical manner in order to preserve the correct statistical uncertainties in the final smeared distributions.
+
+The widths and relative tails are fully configurable from the user interface, which the values are input in terms of the expected resolution in MeV.  Examples of the distributions are shown in figure \ref{fig:smearing}.
+The smearing routines are expandable by the user using the provided “User Smearing” options and module templates for how to create the appropriate functions and parameter lists.
+
+The resulting smeared distributions can be compared to the original distributions to see the effect on both the DIO and direct conversion signals.  The plots in figure \ref{fig:smearing2} show the effect of a large (3MeV) smear with both flat and Gaussian tails on a DIO spectrum and a DIO spectrum plus the direction conversion signal.  In these plots the cyan is the flat tails, and the magenta distribution is the double Gaussian.
+
+\section{Software Implimentation}
+
+The Monte Carlo distribution generator for the DIO spectrum was written with the ability generate arbitrary size distributions for multiple models of the DIO spectrum, and allow for tuning of the relative amplitudes of DIO to Mu2E signal rates.  The base generator is written in standard C with calls to the CERNLIB programming libraries for histogram visualization.  These routines can be replaced with their ROOT framework counterparts through the pre-processor declarations USE\_CERNLIB and USE\_ROOTLIB.  The main generator is divided into an event generation loop which requires a PDF function to be passed to it.  The metropolis algorithm is then carried out by a call to the metropolis function:
+
+\begin{verbatim}
+metropolis((float*)mudecay,par,pdf_distribution,NUM_POINTS,&random_number_seed,limits);
+\end{verbatim}
+
+Where
+
+\begin{itemize}
+\item mudecay – is  a pointer to a floating point function that is to be modeled
+\item par – is  an array of floating point parameters that the function mudcay requires
+\item pdf\_distribution – is  a floating point array of size NUM\_POINTS which can hold the resulting distribution
+\item NUM\_POINTS is the number of points to generate in the ensemble
+\item Random\_number\_seed – is the seed value for the random number generator
+\item Limits – is an array with the lower and upper limits on the generation range
+\end{itemize}
+
+The routine then returns back the pdf\_distribution array fully populated with numbers which conform to the function.
+The smearing of the distributions is done in the same manner by generating a separate array of size NUM\_POINTS which corresponds to a specific smearing function.  The smearing distribution is allowed to thermalize generating a random array of NUM\_POINTS for which each entry is an individual value corresponding to a 1 to 1 perturbation $\Delta$ on the base distribution $P(x)$.  The points in the new smeared distribution are then:
+
+\begin{equation}
+\label{eqn:smearing_distrib}
+P^{\prime}(x)_i = P(x)_i + \Delta(x)_i
+\end{equation}
+
+n this manner it is possible to generate the resolution smeared version of the base distribution with errors on each point that follow the correct statistical fluctuations.
+The smearing can be run repeatedly with different initial seeds on the smearing distribution to obtain the statistically probable envelope for any given event value or sequence of events.  This process is not the same as a simple convolution of the analytic PDF with a smearing function that is then evaluated in a statistical manner, as that method will under represent rare events in the low probability regions of both distributions (i.e. a high side DIO event + a large resolution dependent mismeasurement will be incorrectly  represented in the straight convolution method).
+Note should be made however that interval for the distribution P’ now runs over a larger range.  For an initial distribution defined on the interval [a,b], and a smearing distribution defined on the symmetric interval $[-\delta,\delta]$ the new interval is given by:
+
+\begin{equation}
+\label{eqn:smearing_distrib}
+[a^\prime, b^\prime] = [a-\delta,b+\delta]
+\end{equation}
+
+This distribution will suffer edge effects resulting from the smearing of points out of the original range.  To compensate for this, if the range of final interest is $[a,b]$ then the range for initial generation should be chosen to be $[a-\delta,b+\delta]$ such that the final smeared range of the join distribution will be $[a-2\delta,b+2\delta]$, but the sub range $[a,b]$ will maintain the correct statistics and shape.
+
+In the case of a DIO that we want to investigate on the final interval $[95MeV,108MeV]$ where we use a 1MeV smearing function on a $\pm 5 \sigma$ range, this means that we would choose our original Monte Carlo limits as $90MeV$ and $113MeV$.  After smearing we only look at events that fall in the sub range from $95-108MeV$ and can be assured that these have the correct distribution.
+
+\section{User Interface}
+The actual Metropolis engine can be controlled through a simple GUI interface that will allow for the tuning of basic parameters supported by the engine.  The interface should be used for most configurations of the monte carlo jobs as it correctly detects invalid parameters and simplifies the users interactions with the software.
+
+Output from the Metropolis engine can be directed in a number of different ways.  Simple output files the individual momentum values can be created for later input into other Monte Carlo engines.  This method can be used with Geant based MC analysis in a manner similar to a staged generation process with Pythia as the particle generation engine using an external form factor or weighting table.
+
+Histogram output can be made to either Cernlib HBook files for use with PAW, or to root style output files with or without corresponding trees.  The default behavior is to create Hbook output, and if no output file is specified then the PAWC commons are created in shared memory with a default label of “MU2E”.  To access this common from paw issue a standard “glob MU2E” statement instead of the corresponding h/file commands.
+
+In addition to the input/output paths and files, the user interface includes parameter for the generation scheme.  The options that need to be considered are:
+
+Number of events – total number of events to generate on the interval based on the primary PDF function.  If the base PDF is a linear combination of multiple functions then this is the total number of events that are generated with that total combined PDF. 
+
+Lower and Upper Limits – these are the limits on the signal region that is generated.  As stated previously if the region of interest is to be smeared then this should take into account the edge effects that will be generated by the smearing technique on a fixed interval.
+
+Random number seed – there is only a single seed used for the entire MC generation and its integrity is preserved across threads.  All results generated with a given seed should be reproducible.  The seed value will be written out to any output file that is generated so that it can be determined later how the given data was generated.
+
+Muon Decay Normalization – this is the normalization as determined through integration of the decay in orbit spectrum across the given intervals, and is used in order to relate the DIO process to a fixed branching ration for the direct conversion process.  This should be determined  for each interval that the monte carlo is run on unless an alternate method of relating the DIO to Mu2E process is used.
+

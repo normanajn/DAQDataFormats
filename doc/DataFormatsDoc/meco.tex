@@ -1,0 +1,129 @@
+\subsection{Meco Background Calculation}
+
+In the MECO Technical Design Report (TDR), the expected backgrounds to the $\mu N \rightarrow e N$ process are tabulated as in Table~\ref{table:meco_backgrounds}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Table Block
+\begin{table}
+\begin{center}
+\begin{tabular}{|l|r|l|}
+\hline
+Source                    & Events    & Comment \\ \hline
+$\mu$ decay in orbit      & 0.25      & signal/noise = 20:1 for $R_{\mu e} = 10^{-16}$ \\
+Pat Rec Errors            & $<$ 0.006 & \\
+Radiative $\mu$ capture   & $<$ 0.005 & \\
+Beam electrons            & 0.04      & \\
+$\mu$ decay in flight     & $<$ 0.03  & with out scatter in target\\
+$\mu$ decay in flight     & 0.04      & with scatter in target \\
+$\pi$ decay in flight     & $<$ 0.001 & \\
+Radiative $\pi^-$ capture & 0.07      & in time\\
+Radiative $\pi^-$ capture & 0.001     & late arriving $\pi^-$ \\
+Anti-proton induced       & 0.007     & \\
+Cosmic ray induced        & 0.004     & assuming $10^{-4}$ veto inefficiency \\ \hline
+Total background          & 0.45      & \\  \hline
+\hline
+\end{tabular}
+\caption[MECO Backgrounds]{Background rates assume in the MECO technical design report}
+\label{table:meco_backgrounds}
+\end{center}
+\end{table}
+% End Table Block
+%%%%%%%%%%%%%%%%%%%%%%%% 
+
+From this tablulation we can see that the meco experiment expected $0.25$ events of DIO type background in the signal box for an expected single event sensitivity of $2\times 10^{-17}$.  The signal box in this case is defined by the region extending from 103.5MeV up to 105.1MeV for the energy of the observed electron.
+
+In the simplest of models for the endpoint we assume only that the shape of the DIO spectrum is proportional to the fifth power of deviation of the electron energy from the endpoint, we can interpret the MECO background estimate in the following manner.  We start by writing the total probability of finding a DIO electron of energy $E_e$ as:
+\begin{equation}
+  \label{eqn:dio_prob}
+  P(E_{e})_{dio} \approx A_{det} N_{dio} \delta^{5}
+\end{equation}
+Where $N_{dio}$ is the normalization constant for the DIO spectrum in the high energy tail, $A_{det}$ is the total acceptance of a DIO event imposed by the experiment (to include geometric acceptance, time windows acceptances, decay fractions, etc...) and $\delta$ is the difference betwen the endpoint energy, $E_{max}$ and the electron energy $E_e$.
+
+If we assume the detector based acceptances to be approximately independent of $E_e$ in the high energy region (as they should be to preserve the signal), then the total number of observed background events in the signal region can be written as:
+\begin{equation}
+  \label{eqn:meco_bkg_number}
+  n_{dio} = \int_{103.5}^{E_{max}} A_{det} N_{dio} \left (\frac{\delta}{m_{\mu}} \right)^{5} dE = A_{det} N_{dio} \int_{103.5}^{E_{max}} \left (\frac{\delta}{m_{\mu}} \right)^{5} dE
+\end{equation}
+Which allows us to determine the Normalization and total detector acceptance that was used to compute the background contamination.
+\begin{equation}
+  \label{eqn:norm_and_accept_meco}
+  A_{det} N_{dio} = \frac{n_{dio}}{\int_{103.5}^{E_{max}} \left (\frac{\delta}{m_{\mu}} \right)^{5} dE}
+\end{equation}
+
+We can then turn this around and using our value for the product of $A_{det}N_{dio}$, compute the expected number of DIO events in some other part of the tail.  In this case we calculate the number of events in the tail from 100MeV up to the endpoint.
+\begin{equation}
+  \label{eqn:num_dio_100}
+  (n_{dio})_{>100} \approx (n_{dio})_{bkg} \frac{ \int_{100}^{E_{max}} \left (\frac{\delta}{m_{\mu}} \right)^{5} dE}{\int_{103.5}^{E_{max}} \left (\frac{\delta}{m_{\mu}} \right)^{5} dE }
+\end{equation}
+From which we find:
+
+\begin{equation}
+  \label{eqn:num_dio_100_simple}
+  (n_{dio})_{>100} \approx 381.1~events
+\end{equation}
+
+Since we have assumed that our total detector acceptance is flat with respect to $E_e$ in the region of interest, this calculation is an upper limit on the number events we can expect in the windows above 100MeV.  The addition of any other flat acceptance parameter $\mathcal{A}$ such that $\mathcal{A} < 1$ by definition, must necessarily reduces the number of DIO events in the region.  The only way this would not serve as an upper limit, is if there existed an additional acceptance factor with a strong energy dependence $\mathcal{A}(E_e)$ would have to disfavor the signal region, such that $\mathcal{A}(E_1) > \mathcal{A}(E_2)$ for $E_1<E_2$.
+
+The next step in understanding the calculated MECO background is to refine the model used for the endpoint spectrum and perform the same back engineering of the normalization constants.  We will go through the details of each model in a later section in the context of the new $\mu2E$ normalizations and acceptances.
+
+
+\subsubsection{Shanker-1}
+
+In the first Shanker approximation for the shape of the endpoint we use a form of the spectrum that correctly includes corrections for the nuclear recoil.  Assume the form of the electron probablity to be:
+\begin{equation}
+  \label{eqn:shanker_with_recoil}
+  N(E_e) dE_e = C E_e^2 \left( \frac{\delta_1}{m_{\mu}}\right)^5 dE_e
+\end{equation}
+Where
+\begin{equation}
+  \label{eqn:delta1_def}
+  \delta_1 = E_{\mu} - E_e - \frac{E_e^2}{2M_A}
+\end{equation}
+
+We follow the same prescrition, as in the previous section, of setting the integral of the probabily from 103.5MeV to the endpoint times a normalization and acceptance factor, equal to the number of events expected by MECO.
+\begin{equation}
+  \label{eqn:meco_shanker_events_103}
+  0.25 = \mathcal{N} \mathcal{A} \int_{103.5}^{E_{max}} E_e^2 \left( \frac{\delta_1}{m_{\mu}}\right)^5 dE_e
+\end{equation}
+Using this we find a value for the product of the normalization and acceptances.  We again us this knowledge to find an upper limit on the number of events above 100MeV.
+
+\begin{equation}
+\begin{split}
+  \label{eqn:meco_shanker_events_100}
+  (n_{dio})_{>100} &= (n_{dio})_{bkg} \frac{\int_{100}^{E_{max}} P(E) dE}{\int_{103.5}^{E_{max}} P(E) dE}\\
+&= 358.3~events 
+\end{split}
+\end{equation}
+
+Again this number assumes that the acceptances are flat across the region, and as such is an approximate upper bound.
+
+\subsubsection{Shanker-2}
+
+In the more complete version of Shanker's calculations he adds in higher order correction terms based on the stopping target.  We take the form of the tail probabilty to be:
+\begin{equation}
+  \label{eqn:shanker2_prob}
+  N(E_e)dE_e = \frac{E_e^2}{m_{\mu}}^2 \left( \frac{\delta_1}{m_\mu} \right)^5 \times \left(C_1 + C_2 \frac{\delta_1}{m_\mu} + C_3 \frac{\delta}{m_\mu} \right) dE_e
+\end{equation}
+This form is discussed in detail in section ??.
+
+We perform the same analysis as before of the stated MECO background.  We find that the number of expected events above 100MeV, using this for for the DIO spectrum is:
+\begin{equation}
+\begin{split}
+  \label{eqn:meco_shanker2_events_100}
+  (n_{dio})_{>100} &= (n_{dio})_{bkg} \frac{\int_{100}^{E_{max}} P^{\prime}(E) dE}{\int_{103.5}^{E_{max}} P^{\prime}(E) dE}\\
+&= 1015.3~events 
+\end{split}
+\end{equation}
+The substaintial increase in events is due to the shape of the tail near the endpoint which now has both a $\delta_1^5$ and $\delta_1^6$ dependence.  The comparision of the two spectra with the normalization and acceptance factors corresponding to the stated MECO background are shown in figure \ref{}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Begin Figure Block
+\begin{figure}
+\begin{center}
+\includegraphics*[width=\textwidth*2/5]{meco_endpointspectra.eps}
+\caption[]{Muon decay in oribit spectra for the Shanker forms of the endpoint with both $\delta^5$ and $\delta^6$ dependence. Normalizations of the spectra are fixed to assume 0.25 integrated events above 103.5MeV}
+\label{fig:meco_norm_shanker_spectra}
+\end{center}
+\end{figure}
+% End Figure Block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%

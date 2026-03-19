@@ -1,0 +1,158 @@
+\section{Data Block}
+\label{sect:datablock}
+
+The datablock corresponds to the relevant set of MicroSlices together with needed information about the DCM that created the MicroSlice (all combined to a MicroBlock)
+These MicroSlices are extracted from ring buffers upon a trigger event and used as the payload for an ``event'' in the data stream. 
+
+\subsection{Data Block Header}
+The datablock header is placed on the top of the data chunk.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,11,12,15,16,29,30,31}\\
+  \bitbox{16}{0xDABC}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{version} \\
+  \wordbox{1}{Data Size}\\
+  \bitbox{16}{Num. MicroBlocks}
+  \bitbox{16}{Buffer Node ID}\\
+  \wordbox{1}{Trigger Number Low}\\
+   \bitbox{1}{\tiny I \\ C}
+   \bitbox{1}{\tiny C \\ C}
+   \bitbox{1}{\tiny C \\ R \\ C}
+   \bitbox{1}{\tiny S \\ I \\ M}
+   \bitbox{1}{\tiny M \\ D}
+  \bitbox{19}{\color{lightgray}\rule{\width}{\height}}
+   \bitbox{8}{\small Trig.Num. High}\\
+  
+\end{bytefield}
+\caption[]{Data block header Format version 0.0}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0xMARKER} = DataBlock header delimiter. {\bf{0xDABC}}
+\item {\bf version} = version number of the buffer node event builder. Required for data format definition.
+\item {\bf Data Size} = Data size in words of the ``data block atom''
+  (includes header, tail, CRC). Note: application code will have to know
+  to subtract the size of the header,tail,and CRC to get the size of the
+  ``data block payload''.
+\item {\bf Buffer Node ID} = Identifier of the buffer node from which this block originated.
+\item {\bf Num. MicroBlocks} = Number of distinct MicroSlices in this data block.
+\item {\bf Trigger Number} = Trigger number that cause this block to be extracted. It should be equivalent to the one in the Trigger Header.
+\item {\bf IC} = Initialization Connection. This bit is used when establishing connection between the Event Builder and the Data Logger.
+\item {\bf CC} = Close Connection. This bit is used when establishing connection between the Event Builder and the Data Logger.
+\item {\bf CRC} = Is CRC calculation used for the DataBlock. Due to a loss of efficiency in CRC claculation, we may avoid it. If we use CRC, the bit is true, otherwise false. 1 bit.
+\item {\bf SIM} = Monte Carlo simulation data flag.
+\item {\bf MD}  = Is data missing? When the bit is high, this means that at least one microblock (for at least one DCM) was missing within a time window of a trigger.
+This in turn means that a DCM did not send any data through that period of time.
+
+\end{itemize}
+
+\subsection{MicroBlock Header}
+The MicroBlock header contains the information about the DCM that produced a MicroSlice, such as DCM Channel ID.
+It is equal to the third word of the MilliSlice Header.
+
+if V0 is zero, then $Version=0$ for the MicroBlock. If $V_0=1$, then $Version>0$ the second field for the version ($V_1$) appears.
+For $Version>0$, $V_0=1$, so that
+$$Version=V_0+V_1.$$
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,15,16,25,26,31}\\
+  \bitbox{6}{Partition}
+  \bitbox{1}{\tiny V0}
+  \bitbox{9}{Dest Buff ID}
+  \bitbox{16}{DCM Chan} \\
+\end{bytefield}
+\caption[]{MicroBlock Header Format version 0}
+\end{center}
+\end{figure}
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,15,16,25,26,31}\\
+  \bitbox{6}{Partition}
+  \bitbox{1}{\tiny V0}
+  \bitbox{9}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{16}{DCM Chan} \\
+  \bitbox{6}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{10}{Dest Buff ID}
+  \bitbox{16}{V1}\\
+\end{bytefield}
+\caption[]{MicroBlock Header Format version 1}
+\end{center}
+\end{figure}
+
+
+
+\subsection{MicroBlock}
+The Event Builder extracts the MicroSlices out of all MilliSlices stored in the buffer nodes.
+Then it puts them in the form of DataBlock and transfers them to the DataLogger.
+But one does need the MicroBlock header on top of each MicroSlice, otherwise we would not know which DCM the MicroSlice come from.
+MicroBlock consists of the MicroBlock Header and the relevant MicroSlice.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,31}\\
+  \wordbox{1}{MicroBlock Header}\\
+  \wordbox{1}{MicroSlice}\\
+\end{bytefield}
+\caption[]{MicroBlock Format version 0.0 and 1.0}
+\end{center}
+\end{figure}
+
+\subsection{Extracted Data Segment}
+The extracted data segment, is the time ordered collection of MicroBlocks that correspond to the issuing trigger's time window.  
+For a standard ``NuMI beam'' trigger, this duration is the 10$\mu s$ beam on window plus a 10$\mu s$ pre-beam and post-beam window, 
+giving a total period of interest of 30$\mu s$.  
+This would roughly correspond to 6-7 MicroBlocks if the time period is localized to a single buffer node.
+If the window falls on a DCM to buffer node ``round-robin'' boundary, 
+then the extracted segment can be as small as a single MicroBlocks for one of the buffer nodes, 
+and may have the remaining MicroBlocks on the next buffer node in the ``round-robin'' pattern.
+
+
+\subsection{Data Block Atom}
+The data block that is transmitted to the datalogger has the format of the Data Block Header followed by the extracted data segment for the given trigger.
+
+Since the DataBlock is transmitted from the Buffer Nodes to the DataLogger, as usual we add the CRC at the very end of the DataBlock. 
+The empty DataBlock consists of the Header and the CRC.
+
+\setlength{\bitwidth}{0.8\bitwidth}
+\begin{figure}[ht]
+  \begin{multicols}{2}
+	\begin{center}
+		\begin{bytefield}{32}
+		  \bitheader[b]{0,31}\\
+		  \wordbox{1}{Data Block Header}\\
+		  \wordbox{2}{MicroBlock 0}\\
+		  \wordbox{2}{MicroBlock 1}\\
+		  \wordbox[]{1}{$\vdots$ \\ [1ex]}\\ 
+		  \wordbox{2}{MicroBlock N}\\
+		  \wordbox{1}{Data Block CRC}\\
+		\end{bytefield}
+	\end{center}
+  \columnbreak
+	\begin{center}
+		\begin{bytefield}{32}
+		  \bitheader[b]{0,31}\\
+		  \wordbox{1}{Data Block Header}\\
+		  \wordbox{1}{Data Block CRC}\\
+		\end{bytefield}
+	\end{center}
+
+  \end{multicols}
+\caption[]{Data Block Format version 0.0}
+\end{figure}
+\setlength{\bitwidth}{1.25\bitwidth}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 
+
+% LocalWords:  datablock

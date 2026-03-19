@@ -1,0 +1,202 @@
+\section{Run Formats}
+\label{sect:run}
+
+The run format is the global unit of data acquisition for the NOvA experiment.  
+The run unit typically corresponds to a block of time ranging from a few minutes to a few hours, and contains all the event based data for that period.  
+The run formats are mainly headers, wrappers and error correction mechanisms to protect the event level data.  
+The run header is a fixed length of 24 data words (96bytes) long, and includes a simple CRC-32C checksum in word 25. 
+
+\subsection{Run Header}
+\label{sect:run_header}
+
+The run header is generated at the start of a given run and contains all the information required to reconstruct the run.  A unique run number is generated for each run that serves as its identifier.  The header information is repeated in the tail of the run to guard against local file corruption.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,11,12,15,16,23,24,31}\\
+  \wordbox{1}{ 0x41764F4E (ASCII ``NOvA'')} \\
+  \wordbox{1}{ 0x39323945 (ASCII ``E929'')} \\
+  \bitbox{8}{Run Type}
+  \bitbox{24}{Run Number} \\
+  \bitbox{1}{\tiny C \\ B}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{Subrun}
+  \bitbox{8}{Partition}
+  \bitbox{16}{Config IDX}\\
+  \bitbox{16}{Run Control ID}
+  \bitbox{8}{RC version} 
+  \bitbox{8}{Version} \\
+  \bitbox{16}{DataLogger ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{DL version} \\
+  \wordbox{1}{Run Start Time}\\
+  \wordbox{1}{SubRun Start Time}\\
+  \wordbox{1}{SubRun End Time}\\
+  \wordbox{1}{Run End Time}\\
+  \wordbox{1}{Total Events} \\
+  \wordbox{1}{Univ. Event Start (0-31)}\\
+  \bitbox{24}{Reserved}
+  \bitbox{8}{Evt Start}\\
+ % \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \wordbox{1}{Univ. Event End (0-31)} \\
+  \bitbox{24}{Reserved}
+  \bitbox{8}{Evt End}\\
+  \wordbox{1}{Run Size} \\
+  \bitbox{16}{Trigger Ctrl ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Trig. version}\\
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{V-TMod}
+  \bitbox[rlt]{24}{}\\
+  \wordbox[rlb]{2}{Valid Trig. Types} \\
+  \wordbox{1}{Trigger List IDX} \\
+  \wordbox{1}{Trigger Prescale List IDX} \\
+  \wordbox{1}{Reserved}\\
+  \wordbox{1}{Reserved}\\
+  \wordbox{1}{Header CRC-32C}
+\end{bytefield}
+\caption[]{Run Header Format version 1.0}
+\label{fig:run_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0x41764F4E} = Delimiter for run start.  Reads ``NOvA'' in ASCII
+\item {\bf 0x39323945} = Delimiter for run start.  Reads ``E929'' in ASCII
+\item {\bf Run Type}   = Identifier for the type of the run (i.e. test, production, etc...)
+\item {\bf Run Number} = Universal Run Number identifier for the run (24bit).
+\item {\bf CB}         = Is Configuration block set?
+\item {\bf Subrun}     = SubRun number.  All runs start with subrun=1.
+\item {\bf Partition}  = Partition identifier that run control and the datalogger belonged to when the run started.
+\item {\bf Config IDX} = Detector configuration identifier.  This is an index key that should allow for direct database lookup of the detector configuration.
+\item {\bf Run Control ID}  = Identifier for the run control process that started the run. 
+\item {\bf RC version}  = Version information for the run control process.  This is required to fix the data formats. 
+\item {\bf Version}     = Version of the RawRunHeader data format.
+\item {\bf Datalogger ID}   = Identifier for the datalogger process that was attached to the run. 
+\item {\bf DL version}  = Version information for the datalogger process.  This is required to fix the data formats. 
+\item {\bf Run Start Time }     = Unix time stamp of when the run was started.
+\item {\bf SubRun Start Time }  = Unix time stamp of when the current subrun was started. For subrun=1, this is the same as the run start time.
+\item {\bf SubRun End Time }  = Unix time stamp of when the current subrun was ended.  This will be empty until the end of subrun is issued.
+\item {\bf Run End Time }     = Unix time stamp of when the run was ended.  This will be empty until the end of run is issued.
+\item {\bf Total Events}  = The total number of events in the run/subrun.  This number is empty until the end of run is issued.  In the event that the run is not closed properly, the total number of events can be recovered from a damaged file by searching over valid event header/tail combinations and matching checksums. 
+\item {\bf Univ. Event Start (bits 0-31)}   = 40bit Universal event number of the first event in the run (lower 32bits).
+\item {\bf Univ. Event Start (bits 32-39)}  = 40bit Universal event number of the first event in the run (upper 8bits). 
+\item {\bf Univ. Event End (bits 0-31)}     = 40bit Universal event number of the last event in the run (lower 32bits).
+\item {\bf Univ. Event End (bits 32-39)}    = 40bit Universal event number of the last event in the run (upper 8bits). 
+\item {\bf Run Size}  = Size of the run in 32bit words.  Empty until end of run is issued. 
+\item {\bf Trigger Ctrl ID}  = Identifier of global trigger processor attached to this run. 
+\item {\bf Trig. Version}  = Version information for the global trigger processor attached to this run. This is required to fix the data formats.
+\item {\bf SIM} = Monte Carlo simulated data triggering flag.  Only set if the triggering was performed by a Monte Carlo source. 
+\item {\bf V-TMod} = Valid trigger modification modes.
+\item {\bf Valid Trig. Types} = Logical OR of all valid trigger types that were enabled for this run.  This includes any bits that would be set by TMod extensions.
+\item {\bf Trigger List IDX} = Trigger list index in the master database that gives the details for the trigger set.  This a direct lookup database key.
+\item {\bf Trigger Prescale List IDX} = Trigger prescale list index in the master database that gives the prescale for the trigger set.  This a direct lookup database key.  This key is set to 0xFFFFFFFF for adaptive prescaling.
+\item {\bf Header CRC-32C}{Check sum word for the run header.  This word follows the CRC-32C standard.}
+\end{itemize}
+\clearpage
+\subsection{Run Tail}
+\label{sect:run_tail}
+
+The run tail is generated at the end of a given run and contains all the information required to reconstruct the run.  It mirrors the information that is present in the run header with the addition of different delimiter fields to identify it as tail block.  The tail block is a fixed length of 24 data words (96 bytes) and includes a CRC checksum as word 25.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,15,16,23,24,31}\\
+  \wordbox{1}{ 0x4C494154 (ASCII ``TAIL'')} \\
+  \wordbox{1}{ 0x4C494154 (ASCII ``TAIL'')} \\
+  \bitbox{8}{Run Type}
+  \bitbox{24}{Run Number} \\
+  \bitbox{1}{\tiny C \\ B}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{Subrun}
+  \bitbox{8}{Partition}
+  \bitbox{16}{Config IDX}\\
+  \bitbox{16}{Run Control ID}
+  \bitbox{8}{RC version}
+  \bitbox{8}{Version} \\
+  \bitbox{16}{DataLogger ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{DL version} \\
+  \wordbox{1}{Run Start Time}\\
+  \wordbox{1}{SubRun Start Time}\\
+  \wordbox{1}{SubRun End Time}\\
+  \wordbox{1}{Run End Time}\\
+  \wordbox{1}{Total Events} \\
+  \wordbox{1}{Univ. Event Start (0-31)}\\
+  \bitbox{24}{Reserved}
+  \bitbox{8}{Evt Start}\\
+ % \bitbox{16}{\color{lightgray}\rule{\width}{\height}}
+  \wordbox{1}{Univ. Event End (0-31)} \\
+  \bitbox{24}{Reserved}
+  \bitbox{8}{Evt End}\\
+  \wordbox{1}{Run Size} \\
+  \bitbox{16}{Trigger Ctrl ID}
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Trig. version}\\
+  \bitbox{1}{\tiny S \\ I \\ M}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{V-TMod}
+  \bitbox[rlt]{24}{}\\
+  \wordbox[rlb]{2}{Valid Trig. Types} \\
+  \wordbox{1}{Trigger List IDX} \\
+  \wordbox{1}{Trigger Prescale List IDX} \\
+  \wordbox{1}{ 0x39323945 (ASCII ``E929'')} \\
+  \wordbox{1}{ 0x41764F4E (ASCII ``NOvA'')} \\
+  \wordbox{1}{Header CRC-32C}
+\end{bytefield}
+\caption[]{Run Tail Format version 1.0}
+\label{fig:run_tail}
+\end{center}
+\end{figure}
+
+The run tail differs from the run header only in the following fields.
+
+\begin{itemize}
+\item {\bf 0x39323945} = Delimiter for run end.  Reads ``TAIL'' in ASCII
+\item {\bf 0x41764F4E} = Delimiter for run end.  Reads ``E929 NOvA'' in ASCII
+\end{itemize}
+
+\subsection{Run Error Detection}
+\label{sect:run_ecc}
+
+Because of the large data size associated with a run, we compute at the end of the run a 128bit (16 byte) MD5 hash which serves as our tool for determining if the run file contains any data corruption.  This hash is not appended to the file due to manner in which the check algorithm operates, but is instead written directly to the master database and also stored locally in a separate file on disk.
+
+In the event that data corruption does occur, all segments of the file are protected with individual checksums that validate the given run headers and event blocks.  It should be possible to locate the block in which the corruption has occurred and then strip it out, leaving a run file whose remaining data is valid.
+
+\subsection{Run Atom}
+\label{sect:run_atom}
+
+When constructed the run file will have the format of a header, concatenation of event blocks, and a closing tail block. Subrun files are identical to the run file format with the appropriate subrun field set in the headers.
+
+Events in the run are not guaranteed to be chronologically due the asynchronous manner in which the triggering systems function.  Data within a given event is guaranteed to chronologically continuous and correspond to the boundaries specified by the trigger parameters.
+
+\begin{figure}[h!]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,31}\\
+  \wordbox{1}{Run Header}\\
+  \wordbox[tlr]{2}{Configuration Block}\\
+  \wordbox[tlr]{3}{First Event}\\
+  \wordbox[tlr]{1}{Second Event}\\
+  \skippedwords \\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \wordbox[lrt]{1}{N$^{th}$ Event}\\
+  \skippedwords \\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \wordbox[tlr]{1}{Last Event}\\
+  \skippedwords \\
+  \wordbox{1}{Run Tail}\\
+  \wordbox{1}{Run CRC}
+\end{bytefield}
+\caption[]{Microslice Atom Format version 1.0}
+\label{fig:run_atom}
+\end{center}
+\end{figure}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 

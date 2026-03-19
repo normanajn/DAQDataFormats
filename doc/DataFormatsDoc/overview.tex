@@ -1,0 +1,29 @@
+\section{Overview}
+
+The decay of bound muons in the orbit of a nucleus exhibits a distinct energy spectrum for the daughter electron that is dependent on the recoil of the nucleus.  This energy spectrum allows the daughter electron to exhibit a final state energy that approaches the rest energy of the initial muon.  This high end tail to the decay in orbit spectrum is of particular interest to measurement of direct muon to electron conversion as it is capable of yielding an electron of approximately 105 MeV/c similar to that of the direct conversion signal.
+
+In the experimental setting where finite detector resolutions must be considered, the smearing of the energy spectrum from decay in orbit muons will have a tail that overlaps with the signal box for the direct conversion process.  It is important to model these resolution dependent tails to understand the real irreducible, resolution dependent backgrounds that will be observed in the Mu2E experiment at Fermilab.
+
+The decay in orbit process is well known to exhibit a high end tail that falls as approximately:
+\begin{equation}
+\label{eqn:delta5tail}
+N(E_{e})dE_{e} = C E_{e}^{2}\left( \frac{\delta_1}{m_{\mu}}\right)^5 dE_{e}
+\end{equation}
+
+Where
+
+\begin{equation}
+\label{eqn:delta1def}
+\delta_1 = E_{\mu} - E_{e} - \frac{E_e^2}{2M_A}
+\end{equation}
+
+This $\delta^5$ dependence is clearly linked to the nuclear recoil term $E_e^2/2M_A$ and as a result there are small variations dependent on the choice of stopping target that is used.  For the calculations presented here we have done the modeling in a target independent manner by using the quality:
+
+\begin{equation}
+\label{eqn:delta1def}
+\delta = E_{MAX} - E_{e}
+\end{equation}
+
+The translation to the lab observable is then a trivial transform between energy values with inclusion of the appropriate maximum recoil energy of the target nucleus.
+
+We present here a way of modeling the high end tail and its overlap into a given signal region with at varying sensitivities.  The modeling is done using a Monte Carlo method that exhibits statistical fluctuations that are roughly poison in nature in the regions of interest.  This method is used instead of straight analytical analysis of the distributions as it provides a more realistic view of the stochastic variations that can lead to contamination of the signal region.  The process presented here also allows for the modeling of arbitrarily complex models and allows for detailed investigation of resolution dependent effects on the distributions in the regions of interest.

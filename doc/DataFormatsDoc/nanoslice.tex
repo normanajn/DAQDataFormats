@@ -1,0 +1,144 @@
+\section{NanoSlice Formats}
+The ``nanoslice'' data atom is produced by each front end board upon digitization of an APD pixel with a pulse height above the zero suppression threshold.  The nanoslice format consists of a header, time stamp and data payload.  The nanoslice is aligned on a 32 bit boundary and each word is padded to 32 bits.
+
+The nanoslice definition comes from the hardware design of the front end boards and the data concentrator modules and follows the format of the firmware that is used in these devices.  See the hardware users guide \cite{ref:dcm_users_guide} for more information.
+
+The front end boards support multiple output data block formats, where each format corresponds to a given readout mode.  These modes are enumerated in the FEB V4.0 functionality documentation.  Each format adds additional data fields to the basic mode of operation, and range from single sample (interpolated pulse height and time), to digitial oscilliscope mode.
+
+\subsection{NanoSlice Header}
+The nanoslice header format is packed into the following single 32bit word.\\
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,1,2,3,8,9,15,16,20,21,25,26,28,29,31}\\
+  \bitbox{3}{DFT}
+  \bitbox{3}{SEQ}
+  \bitbox{5}{Version}
+  \bitbox{5}{Pixel Adr}
+  \bitbox{7}{FEB Status}
+  \bitbox{6}{FEB ID}
+  \bitbox{1}{\tiny D \\ M}
+  \bitbox{1}{\tiny D \\ P}
+  \bitbox{1}{\tiny L \\ S}
+\end{bytefield}
+\caption[]{Nanoslice header format for all versions.}
+\end{center}
+\end{figure}
+
+The fields are as follows:
+
+\[ \text{DM} = \text{Debug Mode} = \begin{Cases}
+1,& Debug Mode \\
+0,& Normal.
+\end{Cases}
+\]
+
+\[ \text{DP} = \text{Data Present} = \begin{Cases}
+1,& Hit present \\
+0,& Empty Nanoslice.
+\end{Cases}
+\]
+
+\[ \text{LS} = \text{Link Status} = \begin{Cases}
+1,& Link OK \\
+0,& Link ERROR.
+\end{Cases}
+\]
+\\
+\begin{itemize}
+\item {\bf DFT} = Data format type indicator.  This field denotes a packet as either a data packet or status packet.  For fixed length data packets this has the value 001.
+\item {\bf FEB ID} = Front end board ``Link'' identifier, range 0-63
+\item {\bf FEB Status} = Front end board status.  This represents the state
+  of the front end board in terms of the readout mode that he current
+  packet was generated under.  This ranges from simple DCS to DSO mode.
+  Values in the range 0x00-0x3F are HW Data modes. Values in the range
+  0x40-0x7F are simulated data modes (i.e. Monte Carlo).
+\item {\bf Pixel Adr} = APD Pixel address number, range 0-31
+\item {\bf Version} = Major verion of the nanoslice format.  For variable size nanoslices the word size of the nanoslice is stored in the parent microslice header.
+\item {\bf SEQ} = Frame sequence number.  Incremented by one on each frame from a given FEB.
+                  No effort is made to synchronize sequence numbers between FEBs.
+\end{itemize}
+\subsection{NanoSlice Atom}
+The nanoslice format is defined by a leading header as defined by the nanoslice header format.  The next four bytes are a 32 bit time stamp word, as extracted by the digital signal processing algorithm, and based off the free running (but globally synchronized) clock register of the FEB.  The timing resolution is 15.625 ns at the near detector and 62.5 ns at the far detector.  The clock tick increments by one every 15.625 ns.  Since the timing resolution is 62.5 ns at the far detector, the lowest two bits of the timing marker are unused and tied to zero.
+
+The remaining fields of the nanoslice depend on the readout mode of the front end board.  These modes of operation have yet to be fully developed, but the general format of the data is listed below for each established mode.
+
+\subsubsection{Normal Operating Model - Single Sample}
+
+In single sample mode, only one value of the pulse height is recorded for
+each singal over threshold.  The pulse height is an interpolation based on
+the raw sampling of the signal and is fully determined by the DSP in the
+front end board.
+
+The last four bytes of the resulting nano slice contain this pulse height
+information, where the 12 bit pulse height is packed into the upper two
+bytes of the word with a 4 bit mask on bits 31-28 representing the 12bit
+nature of the digitizing ADC.  The lower two bytes of this word are
+currently unused but reserved with a zero pad. 
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,15,16,27,28,31}\\
+  \wordbox{1}{Nanoslice Header} \\
+  \wordbox{1}{Timestamp counter} \\
+  \bitbox{4}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{12}{Pulse Height}
+  \bitbox{16}{Reserved}
+\end{bytefield}
+\caption[]{Nanoslice Format version 0.0, DCS Single Sample}
+\end{center}
+\end{figure}
+
+\subsubsection{Normal Operating Model - DCS Multi-Sample}
+
+In dual correlated sampling, multi-sample mode, the output format also includes the other  only one value of the pulse height is recorded for each singal over threshold.  The pulse height is an interpolation based on the raw sampling of the signal and is fully determined by the DSP in the front end board.
+
+The last four bytes of the resulting nano slice contain this pulse height information, where the 12 bit pulse height is packed into the upper two bytes of the word with a 4 bit mask on bits 31-28 representing the 12bit nature of the digitizing ADC.  The lower two bytes of this word are currently unused but reserved with a zero pad.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,15,16,27,28,31}\\
+  \wordbox{1}{Nanoslice Header} \\
+  \wordbox{1}{Timestamp counter} \\
+  \bitbox{16}{DCS-1}
+  \bitbox{16}{\color{lightgray}\rule{\width}{\height}}\\
+\end{bytefield}
+\caption[]{Nanoslice Format version 1.0, DCS Multi Sample}
+\end{center}
+\end{figure}
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,15,16,27,28,31}\\
+  \wordbox{1}{Nanoslice Header} \\
+  \wordbox{1}{Timestamp counter} \\
+  \bitbox{16}{DCS-1}
+  \bitbox{16}{DCS-2}\\
+\end{bytefield}
+\caption[]{Nanoslice Format version 1.0, DCS Multi Sample}
+\end{center}
+\end{figure}
+
+
+Where the dual correlated sampling values correspond to the the sampling points befor the start of the pulse (i.e. $D_{n+2}$ is the sample two sample clocks prior to the clock of the pulse :
+\begin{equation}
+DCS-1 = D_{n+4} - D_n
+\end{equation}
+\begin{equation}
+DCS-2 = D_{n+3} - D_n
+\end{equation}
+\begin{equation}
+DCS-3 = D_{n+2} - D_n
+\end{equation}
+
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 
+
+% LocalWords:  nanoslice APD

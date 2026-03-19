@@ -1,0 +1,161 @@
+\section{Configuration Block}
+\label{sect:config_block}
+
+The configuration block contains both index keys to the master database that contains the full set of operational parameters with which the run level data was taken with.  
+These parameters include such values as the complete lists of operational equipment used in the run, the programmable parameters of these devices, 
+exceptions and other items that are required to reconstruction the operational state of the detector.
+
+
+\subsection{Configuration Header}
+The configuration header contains the basic information regarding the version information of all detector and DAQ systems as well as information regarding the way in which the detector was configured at the time of the run.  The header is designed to hold the ``global'' parameters, and is a fixed byte length object.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,11,12,23,24,29,30,31}\\
+  \wordbox{1}{ 0x464E4F43 (ASCII ``CONF'')} \\
+  \wordbox{1}{ 0x54525453 (ASCII ``STRT'')} \\
+  \bitbox{16}{Configuration Block Size}
+  \bitbox{1}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{3}{DetID}
+  \bitbox{12}{HDR.Version}\\
+  \bitbox{16}{\color{lightgray}\rule{\width}{\height}}  
+  \bitbox{16}{RSM ID}\\
+  \bitbox{8}{Run Type}
+  \bitbox{24}{Run Number} \\
+  \bitbox{2}{\color{lightgray}\rule{\width}{\height}}
+  \bitbox{6}{Subrun}
+  \bitbox{8}{Partition}
+  \bitbox{16}{Configuration IDX}\\
+  \bitbox{16}{Sys Ver. IDX}
+  \bitbox{16}{Num Sys.}
+\end{bytefield}
+\caption[]{Configuration Header Format version 1.0}
+\label{fig:conf_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf 0x} = Delimiter for config block start.  Reads ``CONF'' in ASCII
+\item {\bf 0x} = Delimiter for config block start.  Reads ``STRT'' in ASCII
+\item {\bf Configuration Block Size} = Size of the Configuration Block in words
+\item {\bf RSM ID} = Resource manager Identifier. 
+\item {\bf DetID} = Detector Identification.
+\item {\bf HDR. Version} = Version information corresponding to the configuration header.  Required to fix the data format.
+\item {\bf Run Type} = Type of run that the configuration information corresponds to.
+\item {\bf Run Number} = Run number that the configuration block was generated for (redundant with run header).
+\item {\bf Subrun}   = Subrun that the cofiguration block was generated for.  All subruns in a given run should have the same configuration block, (i.e. no dynamic configuration) OR dynamically changing the configuration information forces a fall over to a new subrun. 
+\item {\bf Partition}  = Partition identifier information for the configuration information. 
+\item {\bf Configuration IDX } = Configuration Block table ID (Configuration Database Table ID).
+\item {\bf Sys Ver. IDX} = Index key for the DAQ subsystem information lists in the master database.
+\item {\bf Num. Sys.} = Number of DAQ subsystems defined as being in use during this configuration period 
+\end{itemize}
+
+
+\subsection{Configuration Name}
+
+This block contains an arbitrary ASCII string.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,11,12,31}\\
+  \bitbox{20}{Size of Data}
+  \bitbox{12}{Version}\\
+  \bitbox{32}{First four letters of the Configuration Name}\\
+  \bitbox{32}{Next four letters of the Configuration Name}\\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\ 
+  \bitbox{32}{Last four letters of the Configuration Name}
+\end{bytefield}
+\caption[]{Configuration Name version 0.}
+\label{fig:conf_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf Size of Data} = Size of Configuration Name in words
+\item {\bf Version} = Configuration Name version.
+\end{itemize}
+
+
+\subsection{Configuration SystemID Block}
+
+The Configuration SystemID block contains the information about DAQ system application version numbers .
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,7,8,19,20,31}\\
+  \bitbox{12}{SubSystemID}
+  \bitbox{12}{SystemID}
+  \bitbox{8}{Version}\\
+  \wordbox{1}{Configuration Name - Version}\\
+\end{bytefield}
+\caption[]{Configuration SystemID Block version 1.0}
+\label{fig:conf_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf Version} = Version number of the SystemID dataformat
+\item {\bf SystemID} = Identification number of the system application (i.e. Run Control, Dataloggerapp, DCMApplicationapp, etc.)
+\item {\bf SubSystemID} = Identification number of the subsystem application (i.e. application version, firmware fersion etc.)
+\item {\bf Configuration Name - Version} = Version name. It's an ASCII string.
+\end{itemize}
+
+
+
+\subsection{Configuration Tail}
+The configuration tail is the end of the Configuration Block.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,31}\\
+  \bitbox{16}{Reserved}
+  \bitbox{16}{Version} \\
+  \wordbox{1}{Reserved}\\
+  \wordbox{1}{ 0x (ASCII ``CONF'')} \\
+  \wordbox{1}{ 0x (ASCII ``ENDD'')} \\
+  \wordbox{1}{Header CRC-32C}
+\end{bytefield}
+\caption[]{Configuration Tail Format version 1.0}
+\label{fig:conf_header}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item {\bf Version} = Configuration Block Tail Version
+\item {\bf 0x} = Delimiter for config block start.  Reads ``CONF'' in ASCII
+\item {\bf 0x} = Delimiter for config block start.  Reads ``ENDD'' in ASCII
+\end{itemize}
+
+\subsection{Full Configuration Block}
+Putting these all together forms a configuration Block, which is the main object recorder in the RawRun.
+
+\begin{figure}[h]
+\begin{center}
+\begin{bytefield}{32}
+  \bitheader[b]{0,31}\\
+  \wordbox{1}{Configuration Header}\\
+  \wordbox{1}{Configuration NameSpace}\\
+  \wordbox{1}{Configuration SystemID 1}\\
+  \wordbox{1}{Configuration SystemID 2}\\
+  \wordbox[t]{1}{$\vdots$ \\ [1ex]}\\
+  \wordbox{1}{Configuration SystemID N}\\
+  \wordbox{1}{Configuration Tail}
+\end{bytefield}
+\caption[]{Configuration Block version 1.0}
+\label{fig:conf_header}
+\end{center}
+\end{figure}
+
+
+
+\subsection{Configuration Data}
+\subsection{Exceptions Data}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: "nova-dataformatsdoc"
+%%% End: 
